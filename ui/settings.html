@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cài đặt Catlish</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<form id="form" autocomplete="off">
+  <fieldset>
+    <legend>Từ mới</legend>
+    <div class="row"><span id="lv">Cấp độ</span>
+      <div class="segments" role="radiogroup" aria-labelledby="lv">
+        <label><input type="radio" name="level" value="B1"><span>B1</span></label>
+        <label><input type="radio" name="level" value="B2"><span>B2</span></label>
+        <label><input type="radio" name="level" value="C1"><span>C1</span></label>
+        <label><input type="radio" name="level" value="C2"><span>C2</span></label></div></div>
+    <div class="row"><label for="count">Tối đa mỗi ngày</label><span><output id="countText"></output><input id="count" type="range" min="1" max="20"></span></div>
+    <div class="topics" id="topics" role="group" aria-label="Chủ đề"></div>
+    <p class="note">Mỗi ngày mèo dạy một chủ đề, lần lượt trong các chủ đề đã chọn. Cấp độ B1–C1 đối chiếu theo Oxford 3000 và 5000, C2 theo Octanove Vocabulary Profile (CC BY-SA 4.0).</p>
+  </fieldset>
+  <fieldset>
+    <legend>Giờ mèo ghé</legend>
+    <div class="row"><label for="start">Từ</label><select id="start"></select></div>
+    <div class="row"><label for="end">Đến</label><select id="end"></select></div>
+    <div class="row"><label for="interval">Cách nhau khoảng</label><select id="interval">
+      <option value="20">20 phút</option><option value="30">30 phút</option><option value="45">45 phút</option>
+      <option value="60">1 giờ</option><option value="90">1 giờ rưỡi</option><option value="120">2 giờ</option></select></div>
+    <p class="note" id="summary"></p>
+  </fieldset>
+  <fieldset>
+    <legend>Khởi động</legend>
+    <div class="row"><label for="login">Mở Catlish khi bật máy</label><input id="login" type="checkbox" class="switch" role="switch"></div>
+    <p class="note" id="loginNote" hidden></p>
+  </fieldset>
+</form>
+<p class="status" id="status" role="status"></p>
+<script src="settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "identifier": "home",
+  "description": "Lets the home window be dragged by its picture, as it has no visible title bar",
+  "windows": ["home"],
+  "permissions": ["core:window:allow-start-dragging"]
+}

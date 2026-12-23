@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Catlish</title>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="grip" data-tauri-drag-region></div>
+<div class="scene" aria-hidden="true">
+  <div id="view"></div>
+  <div id="cat"></div>
+  <p class="note" id="away" hidden>Mèo đang ở ngoài<br>màn hình của bạn</p>
+  <div id="shutters"></div>
+</div>
+<main>
+  <section id="welcome" hidden>
+    <h1>Chào bạn, mình là mèo dạy từ vựng</h1>
+    <p class="lead">Mỗi ngày mình ghé vài lần, mỗi lần một từ tiếng Anh. Bạn muốn bắt đầu ở cấp nào?</p>
+    <div class="levels">
+      <button data-level="B1"><strong>B1</strong><span lang="en">client, honest</span></button>
+      <button data-level="B2"><strong>B2</strong><span lang="en">negotiate, curious</span></button>
+      <button data-level="C1"><strong>C1</strong><span lang="en">heritage, eager</span></button>
+      <button data-level="C2"><strong>C2</strong><span lang="en">meticulous, wistful</span></button>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <button class="gear" id="settings" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <h1 id="greeting"></h1>
+    <p class="lead" id="today"></p>
+    <div class="buttons"><button class="primary" id="review"></button><button id="call">Gọi mèo dạy từ mới</button></div>
+    <button class="text" id="hard" hidden></button>
+    <ol class="week" id="week" aria-label="Những ngày đã học trong 7 ngày qua"></ol>
+    <div class="shelf" id="shelf" role="group" aria-label="Ôn theo chủ đề"></div>
+  </section>
+
+  <section id="session" hidden>
+    <div class="top"><button class="text" id="leave">Dừng ôn</button><div class="bar"><i id="bar"></i></div><span id="count"></span></div>
+    <div class="flip" id="flip"><div class="inner">
+      <div class="face front"><p class="meta"><span id="level" class="level"></span><span id="topicName"></span></p>
+        <h2 id="word" lang="en"></h2><p id="ipa" class="ipa"></p><p class="hint">Bấm vào thẻ để xem nghĩa</p></div>
+      <div class="face back"><h3 id="mean"></h3><p id="ex" lang="en"></p><p id="col" class="col" lang="en"></p></div>
+    </div></div>
+    <div class="actions">
+      <button id="no">Chưa nhớ</button>
+      <button id="say" aria-label="Nghe phát âm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <button id="yes" class="primary">Đã nhớ</button>
+      <button id="show" class="primary">Xem nghĩa</button>
+    </div>
+    <p class="keys">Phím tắt: dấu cách để lật thẻ, ← chưa nhớ, → đã nhớ, S nghe</p>
+  </section>
+
+  <section id="done" hidden>
+    <h1>Xong lượt này!</h1>
+    <p class="lead" id="result"></p>
+    <div class="buttons"><button class="primary" id="again"></button><button id="back">Về phòng mèo</button></div>
+  </section>
+  <p id="status" role="alert"></p>
+</main>
+<script src="cat.js"></script>
+<script src="room.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

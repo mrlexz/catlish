@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catlish – xem thử mèo</title>
+<link rel="stylesheet" href="../ui/lesson.css">
+<style>
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:#fff; color:#3a2b33;
+    font:500 16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,sans-serif; }
+  .stage { --wall:#f3c553; --floor:#e2ab35; --floor-gap:22px; flex:1 0 auto; height:max(500px,calc(100vh - 215px));
+    background:linear-gradient(var(--wall) 0 calc(100% - 46px),var(--floor) 0); }
+  .stage.night { --wall:#2b3560; --floor:#1f2748; }
+  .panel { padding:18px 24px 22px; display:grid; gap:14px; }
+  .panel button { font:inherit; color:inherit; cursor:pointer; border:0; border-radius:10px; padding:8px 14px; background:#f1edf0; }
+  .panel button:hover { background:#e4dce1; }
+  .panel :focus-visible { outline:3px solid #12857a; outline-offset:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .row > strong { min-width:92px; }
+  .panel #run { background:#12857a; color:#fff; font-weight:700; }
+  .panel #run:hover { background:#0d6b62; }
+  .panel button[aria-pressed=true] { background:#3a2b33; color:#fff; }
+  label { display:flex; align-items:center; gap:8px; margin-right:14px; }
+  input[type=range] { accent-color:#12857a; width:120px; }
+  @media (max-width:820px) { .stage { height:620px; flex:none; } }
+</style>
+</head>
+<body>
+<main class="stage" id="stage"></main>
+<div class="panel">
+  <div class="row"><strong>Kịch bản</strong><button id="run">Chạy từ đầu</button><button id="hello">Lần đầu mở app</button>
+    <button data-level="B1" aria-pressed="true">B1</button><button data-level="B2" aria-pressed="false">B2</button><button data-level="C1" aria-pressed="false">C1</button><button data-level="C2" aria-pressed="false">C2</button></div>
+  <div class="row" id="acts"><strong>Động tác</strong></div>
+  <div class="row"><strong>Tùy chỉnh</strong>
+    <label>Cỡ mèo <input id="size" type="range" min="160" max="380" value="280"></label>
+    <label>Tốc độ <input id="speed" type="range" min="0.3" max="1.8" step="0.1" value="1"></label>
+    <button id="night" aria-pressed="false">Nền tối</button></div>
+</div>
+<script src="../ui/cat.js"></script>
+<script src="words.js"></script>
+<script src="../ui/lesson.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const LABELS = { walk:"Đi bộ", idle:"Ngồi", wave:"Vẫy tay", whiskers:"Vuốt râu", lick:"Liếm chân", tilt:"Nghiêng đầu",
+  yawn:"Ngáp", speak:"Phát âm", celebrate:"Vui mừng", encourage:"Động viên", sleep:"Ngủ gật" };
+const stage = $("stage"), lesson = new Lesson(stage, { onLevel: async (l) => { setLevel(l); return nextWord(); } }), cat = lesson.cat;
+let level = "B1", turn = 0;
+const nextWord = () => { const list = WORDS.filter((w) => w.level === level); return list[turn++ % list.length]; };
+
+for (const name of Cat.actions) {
+  const b = document.createElement("button");
+  b.textContent = LABELS[name]; b.dataset.act = name; b.onclick = () => lesson.demo(name);
+  $("acts").append(b);
+}
+$("run").onclick = () => lesson.start(nextWord());
+$("hello").onclick = () => lesson.start({ welcome: true });
+function setLevel(value) {
+  level = value; turn = 0;
+  document.querySelectorAll("[data-level]").forEach((o) => o.setAttribute("aria-pressed", o.dataset.level === value));
+}
+document.querySelectorAll("[data-level]").forEach((b) => (b.onclick = () => {
+  setLevel(b.dataset.level);
+  if (!lesson.card.hidden) lesson.showCard(nextWord());
+}));
+$("size").oninput = (e) => lesson.setWidth(+e.target.value);
+$("speed").oninput = (e) => (cat.timeScale = +e.target.value);
+$("night").onclick = (e) => e.target.setAttribute("aria-pressed", stage.classList.toggle("night"));
+addEventListener("resize", () => { if (cat.name !== "walk") cat.place(lesson.mid); });
+lesson.start(nextWord());
+</script>
+</body>
+</html>

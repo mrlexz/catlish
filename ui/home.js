@@ -1,0 +1,180 @@
+const { invoke } = window.__TAURI__.core;
+const $ = (id) => document.getElementById(id);
+const PER_SESSION = 20, DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+const cat = new Cat($("cat"), { width: 172 });
+let info = null, words = [], away = false, time = "";
+let queue = [], card = null, deck = null, total = 0, done = 0, missed = new Set(), flipped = false;
+
+const due = () => words.filter((w) => w.due);
+const screen = () => ["welcome", "home", "session", "done"].find((id) => !$(id).hidden);
+function go(id) {
+  for (const s of ["welcome", "home", "session", "done"]) $(s).hidden = s !== id;
+  if (id !== "session") card = null;
+}
+
+/* The room */
+function light() {
+  const now = window.CATLISH_HOUR ?? new Date().getHours(), next = Room.timeOfDay(now);
+  if (next === time) return;
+  const first = !time;
+  time = document.documentElement.dataset.time = next;
+  $("view").innerHTML = Room.view(time); $("shutters").innerHTML = Room.front(time);
+  if (!first) $("shutters").querySelectorAll(".shutter").forEach((n) => (n.style.animation = "none"));
+}
+function idle() { if (!away && document.hasFocus()) cat.loop("idle"); else cat.stop(); }
+async function react(name) { if (!away && (await cat.play(name))) idle(); }
+// Called by the app when the cat goes out to the desktop and when it returns
+window.catAway = async (value) => {
+  if (value === away) return;
+  away = value;
+  $("cat").hidden = away; $("away").hidden = !away;
+  if (away) cat.stop(); else react("wave");
+  if (!away && screen() !== "session") await refresh();
+};
+
+/* Home */
+function button(parent, html, onclick) {
+  const b = document.createElement("button");
+  b.innerHTML = html; b.onclick = onclick;
+  parent.append(b);
+  return b;
+}
+async function refresh() {
+  const data = await invoke("get_home");
+  info = data.overview; words = data.words;
+  window.catAway(data.catAway);
+  if (screen() === "session" || screen() === "done") return;
+  if (info.needs_welcome) return go("welcome");
+  const h = window.CATLISH_HOUR ?? new Date().getHours();
+  $("greeting").textContent = h < 5 || h >= 18 ? "Chào buổi tối" : h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : "Chào buổi chiều";
+  const did = info.new_today + info.reviews_today
+    ? `Bạn đã học ${info.new_today} từ mới và ôn ${info.reviews_today} lượt.`
+    : "Bạn chưa học từ nào hôm nay.";
+  $("today").textContent = `Hôm nay mèo dạy chủ đề ${info.topic.toLowerCase()}, cấp ${info.level}. ${did}`;
+  const n = due().length, hard = words.filter((w) => w.hard);
+  $("review").textContent = n ? `Ôn ${n} từ đến hạn` : "Lật lại từ đã học";
+  $("review").hidden = !words.length;
+  $("call").className = words.length ? "" : "primary";
+  $("call").textContent = words.length ? "Gọi mèo dạy từ mới" : "Học từ đầu tiên";
+  $("hard").hidden = !hard.length;
+  $("hard").textContent = `Ôn ${hard.length} từ hay quên`;
+  const today = new Date().getDay();
+  $("week").replaceChildren(...info.week.map((count, i) => {
+    const li = document.createElement("li"), day = DAYS[(today + 1 + i) % 7];
+    li.className = `${count ? "on" : ""} ${i === 6 ? "now" : ""}`;
+    li.innerHTML = Room.PAW + day; li.title = `${count} lượt học`;
+    return li;
+  }));
+  $("shelf").replaceChildren();
+  for (const t of info.topics) {
+    const b = button($("shelf"), `${Room.OBJECTS[t.id]}<span class="name"></span><span class="fill"><i style="width:${(100 * t.met) / t.total}%"></i></span><small>${t.met}/${t.total} từ</small>`,
+      () => start(() => words.filter((w) => w.topic === t.name)));
+    b.querySelector(".name").textContent = t.name;
+    b.disabled = !words.some((w) => w.topic === t.name);
+    b.title = b.disabled ? "Chưa học từ nào thuộc chủ đề này" : `Ôn chủ đề ${t.name.toLowerCase()}`;
+  }
+  go("home");
+}
+
+/* Review session */
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+function start(choose) {
+  deck = choose;
+  // Due words come sorted by urgency; keep the most urgent ones, then mix
+  const found = deck();
+  queue = shuffle((deck === due ? found : shuffle(found)).slice(0, PER_SESSION));
+  if (!queue.length) return refresh();
+  total = queue.length; done = 0; missed = new Set();
+  $("status").textContent = "";
+  go("session");
+  show();
+}
+function show() {
+  card = queue[0];
+  flipped = false;
+  // Swap the texts without letting the old meaning turn past
+  const inner = document.querySelector(".inner");
+  inner.style.transition = "none";
+  $("flip").classList.remove("flipped"); $("session").classList.remove("answering");
+  $("level").textContent = card.level; $("topicName").textContent = card.topic;
+  $("word").textContent = card.w; $("ipa").textContent = card.ipa;
+  $("mean").textContent = card.mean; $("ex").textContent = card.ex; $("col").textContent = card.col;
+  document.querySelector(".back").setAttribute("aria-hidden", "true");
+  void inner.offsetWidth;
+  inner.style.transition = "";
+  $("count").textContent = `${done}/${total} từ`; $("bar").style.width = `${(100 * done) / total}%`;
+}
+function flip() {
+  if (!card) return;
+  flipped = !flipped;
+  $("flip").classList.toggle("flipped", flipped);
+  document.querySelector(".back").setAttribute("aria-hidden", String(!flipped));
+  $("session").classList.add("answering");
+}
+async function answer(remembered) {
+  if (!card || !$("session").classList.contains("answering")) return;
+  const { w } = card;
+  card = null; // ignore a second press while saving
+  speechSynthesis.cancel();
+  try { await invoke("practise", { word: w, remembered }); $("status").textContent = ""; }
+  catch (error) { card = queue[0]; $("status").textContent = `Chưa lưu được: ${error}`; return; }
+  if (screen() !== "session") return; // stopped while saving
+  const item = queue.shift();
+  if (remembered) done++;
+  else { missed.add(w); queue.push(item); } // comes back until remembered
+  react(remembered ? "celebrate" : "encourage");
+  if (queue.length) return show();
+  go("done");
+  await refresh();
+  $("result").textContent = missed.size
+    ? `Bạn nhớ ngay ${total - missed.size} trên ${total} từ. Mèo sẽ nhắc lại ${missed.size} từ còn quên.`
+    : `Bạn nhớ ngay cả ${total} từ.`;
+  $("again").textContent = due().length ? `Ôn tiếp ${due().length} từ đến hạn` : "Ôn thêm lượt nữa";
+}
+function say() {
+  if (!card) return;
+  const u = new SpeechSynthesisUtterance(card.w);
+  u.lang = "en-US"; u.rate = 0.85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  react("speak");
+}
+function home() { speechSynthesis.cancel(); go("home"); return refresh(); }
+
+document.querySelectorAll("[data-level]").forEach((b) => (b.onclick = async () => {
+  try {
+    const { settings } = await invoke("get_settings");
+    await invoke("save_settings", { settings: { ...settings, level: b.dataset.level } });
+    react("celebrate");
+    await refresh();
+  } catch (error) { $("status").textContent = String(error); }
+}));
+$("settings").onclick = () => invoke("show_settings");
+$("review").onclick = () => start(due().length ? due : () => [...words]);
+$("hard").onclick = () => start(() => words.filter((w) => w.hard));
+$("call").onclick = () => invoke("call_cat");
+$("again").onclick = () => start(due().length ? due : () => [...words]);
+$("back").onclick = home; $("leave").onclick = home;
+$("flip").onclick = flip; $("show").onclick = flip; $("say").onclick = say;
+$("yes").onclick = () => answer(true); $("no").onclick = () => answer(false);
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.repeat || !card) return;
+  const act = { " ": flip, ArrowLeft: () => answer(false), ArrowRight: () => answer(true), s: say, S: say, Escape: home }[e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+// Keep the cat still, and the CPU idle, while the window is in the background
+addEventListener("blur", () => cat.stop());
+addEventListener("focus", () => { light(); idle(); refresh(); });
+
+(async () => {
+  light();
+  cat.place(170);
+  await refresh();
+  setTimeout(() => react("wave"), 900);
+})();

@@ -1,0 +1,358 @@
+#[cfg(not(target_os = "macos"))]
+compile_error!("Catlish only supports macOS for now: the overlay is built on NSPanel.");
+
+mod login;
+mod overlay;
+mod study;
+
+use std::{
+    sync::{Mutex, MutexGuard},
+    thread,
+    time::Duration,
+};
+
+use chrono::{Local, NaiveDateTime, NaiveTime, TimeDelta};
+use rusqlite::Connection;
+use serde_json::json;
+use study::{Card, Settings, Study, TOPICS};
+use tauri::{
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    tray::TrayIconBuilder,
+    ActivationPolicy, AppHandle, Manager, RunEvent, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder, Wry,
+};
+
+/// thread::sleep stops while the Mac sleeps, so look at the clock often
+/// instead of sleeping until the next visit.
+const CLOCK_CHECK: Duration = Duration::from_secs(20);
+
+struct App {
+    study: Mutex<Study>,
+    /// The word on screen, until it is answered.
+    current: Mutex<Option<&'static str>>,
+    visit_started: Mutex<NaiveDateTime>,
+    menu: MenuItems,
+}
+
+struct MenuItems {
+    topic: MenuItem<Wry>,
+    today: MenuItem<Wry>,
+    resume: MenuItem<Wry>,
+    levels: Vec<CheckMenuItem<Wry>>,
+}
+
+fn now() -> NaiveDateTime {
+    Local::now().naive_local()
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Bring the cat in with a card. `asked` means the user called it.
+fn visit(app: &AppHandle, asked: bool) {
+    let state: State<App> = app.state();
+    if overlay::is_open(app) {
+        // A visit takes about a minute; one this old is stuck and would block all later ones
+        if now() - *lock(&state.visit_started) > TimeDelta::minutes(5) {
+            overlay::close(app);
+            tell_home(app, false);
+        }
+        return;
+    }
+    let welcome = lock(&state.study).needs_welcome().unwrap_or(false);
+    let card = if welcome { Some(json!({ "welcome": true })) } else { pick_card(&state, asked).map(|c| json!(c)) };
+    if let Some(card) = card {
+        *lock(&state.visit_started) = now();
+        overlay::open(app, card.to_string());
+        tell_home(app, true);
+    }
+}
+
+/// There is only one cat: while it is out on the desktop, its room is empty.
+fn tell_home(app: &AppHandle, away: bool) {
+    if let Some(home) = app.get_webview_window("home") {
+        let _ = home.eval(format!("window.catAway && catAway({away})"));
+    }
+}
+
+/// Choose the next card and remember it as the one being answered.
+fn pick_card(state: &App, asked: bool) -> Option<Card> {
+    let card = lock(&state.study).next_card(now(), asked).unwrap_or_else(|error| {
+        eprintln!("could not choose a word: {error}");
+        None
+    });
+    *lock(&state.current) = card.as_ref().map(|c| c.word.word);
+    card
+}
+
+fn refresh_menu(app: &AppHandle) {
+    let state: State<App> = app.state();
+    let now = now();
+    // Release the lock before touching the menu, which waits for the main thread
+    let (counts, paused, settings) = {
+        let study = lock(&state.study);
+        (study.today(now), study.paused_until(now), study.settings().clone())
+    };
+    let menu = &state.menu;
+    let _ = menu.topic.set_text(format!("Chủ đề hôm nay: {}", settings.topic_of(now.date()).1));
+    let paused = paused.unwrap_or(None);
+    let _ = menu.resume.set_enabled(paused.is_some());
+    if let Some(until) = paused {
+        let until = if until.time() == NaiveTime::MIN { "hết hôm nay".into() } else { until.format("%H:%M").to_string() };
+        let _ = menu.today.set_text(format!("Đang tạm dừng đến {until}"));
+    } else if let Ok((new, reviews)) = counts {
+        let _ = menu.today.set_text(format!("Hôm nay: {new} từ mới, {reviews} lượt ôn"));
+    }
+    for item in &menu.levels {
+        let _ = item.set_checked(item.id().as_ref() == settings.level);
+    }
+}
+
+fn set_level(app: &AppHandle, level: &str) -> Result<(), String> {
+    let state: State<App> = app.state();
+    let saved = {
+        let mut study = lock(&state.study);
+        let settings = Settings { level: level.into(), ..study.settings().clone() };
+        study.save_settings(settings)
+    };
+    refresh_menu(app);
+    saved
+}
+
+fn pause(app: &AppHandle, until: Option<NaiveDateTime>) {
+    let state: State<App> = app.state();
+    let saved = lock(&state.study).pause(until);
+    if let Err(error) = saved {
+        eprintln!("could not pause: {error}");
+    }
+    refresh_menu(app);
+}
+
+fn open_settings(app: &AppHandle) {
+    open_window(app, "settings", "Cài đặt Catlish", (460.0, 680.0), false);
+}
+
+/// What the user gets from opening the app itself: the cat's room.
+fn open_home(app: &AppHandle) {
+    open_window(app, "home", "Catlish", (880.0, 580.0), true);
+}
+
+/// Show `<name>.html` in an ordinary window, or bring the open one forward.
+/// `bare` lets the page run up behind the title bar.
+fn open_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, f64), bare: bool) {
+    let window = match app.get_webview_window(name) {
+        Some(window) => Ok(window),
+        None => WebviewWindowBuilder::new(app, name, WebviewUrl::App(format!("{name}.html").into()))
+            .title(title)
+            .title_bar_style(if bare { TitleBarStyle::Overlay } else { TitleBarStyle::Visible })
+            .hidden_title(bare)
+            .inner_size(width, height)
+            .resizable(false)
+            .maximizable(false)
+            .build(),
+    };
+    match window {
+        Ok(window) => {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        Err(error) => eprintln!("could not open the {name} window: {error}"),
+    }
+}
+
+#[tauri::command]
+fn get_settings(state: State<App>) -> serde_json::Value {
+    json!({
+        "settings": lock(&state.study).settings(),
+        "topics": TOPICS.map(|(id, name)| json!({ "id": id, "name": name })),
+        "login": login::status(),
+    })
+}
+
+#[tauri::command]
+fn save_settings(app: AppHandle, state: State<App>, settings: Settings) -> Result<(), String> {
+    let saved = lock(&state.study).save_settings(settings);
+    refresh_menu(&app);
+    saved
+}
+
+#[tauri::command]
+fn set_login(enabled: bool) -> Result<(), String> {
+    login::set(enabled)
+}
+
+#[tauri::command]
+fn get_home(app: AppHandle, state: State<App>) -> Result<serde_json::Value, String> {
+    let study = lock(&state.study);
+    let overview = study.overview(now()).map_err(|error| error.to_string())?;
+    let words = study.flashcards(now()).map_err(|error| error.to_string())?;
+    Ok(json!({ "overview": overview, "words": words, "catAway": overlay::is_open(&app) }))
+}
+
+#[tauri::command]
+fn practise(app: AppHandle, state: State<App>, word: &str, remembered: bool) -> Result<(), String> {
+    let saved = lock(&state.study).practise(word, remembered, now());
+    refresh_menu(&app);
+    saved.map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn show_settings(app: AppHandle) {
+    open_settings(&app);
+}
+
+#[tauri::command]
+fn call_cat(app: AppHandle) {
+    visit(&app, true);
+}
+
+/// First visit: store the chosen level and hand back the first word.
+#[tauri::command]
+fn choose_level(app: AppHandle, state: State<App>, level: &str) -> Result<Option<Card>, String> {
+    set_level(&app, level)?;
+    Ok(pick_card(&state, true))
+}
+
+#[tauri::command]
+fn card_area(app: AppHandle, area: Option<overlay::Area>) {
+    overlay::set_card_area(&app, area);
+}
+
+/// "later" records nothing, so the same word simply comes up again.
+#[tauri::command]
+fn answered(app: AppHandle, state: State<App>, kind: &str) -> Result<(), String> {
+    let word = lock(&state.current).take();
+    if let (Some(word), "yes" | "no") = (word, kind) {
+        let saved = lock(&state.study).answer(word, kind == "yes", now());
+        saved.map_err(|error| error.to_string())?;
+        refresh_menu(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn visit_done(app: AppHandle) {
+    overlay::close(&app);
+    tell_home(&app, false);
+}
+
+fn keep_timetable(app: AppHandle) {
+    let state: State<App> = app.state();
+    let mut shown = None;
+    loop {
+        thread::sleep(CLOCK_CHECK);
+        let now = now();
+        // The menu goes stale at midnight and when a pause runs out
+        let current = (now.date(), lock(&state.study).paused_until(now).unwrap_or(None));
+        if shown.replace(current) != Some(current) {
+            refresh_menu(&app);
+        }
+        let due = lock(&state.study).claim_visit(now);
+        match due {
+            Ok(true) => visit(&app, false),
+            Ok(false) => {}
+            Err(error) => eprintln!("could not check the timetable: {error}"),
+        }
+    }
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    app.set_activation_policy(ActivationPolicy::Accessory);
+
+    let folder = app.path().app_data_dir()?;
+    std::fs::create_dir_all(&folder)?;
+    let study = Study::new(Connection::open(folder.join("catlish.db"))?)?;
+
+    let topic = MenuItem::with_id(app, "topic", "", false, None::<&str>)?;
+    let today = MenuItem::with_id(app, "today", "", false, None::<&str>)?;
+    let call = MenuItem::with_id(app, "call", "Gọi mèo ngay", true, None::<&str>)?;
+    let home = MenuItem::with_id(app, "home", "Mở Catlish", true, None::<&str>)?;
+    let b1 = CheckMenuItem::with_id(app, "B1", "Từ mới cấp B1", true, false, None::<&str>)?;
+    let b2 = CheckMenuItem::with_id(app, "B2", "Từ mới cấp B2", true, false, None::<&str>)?;
+    let c1 = CheckMenuItem::with_id(app, "C1", "Từ mới cấp C1", true, false, None::<&str>)?;
+    let c2 = CheckMenuItem::with_id(app, "C2", "Từ mới cấp C2", true, false, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Thoát Catlish", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Cài đặt…", true, Some("Cmd+,"))?;
+    let resume = MenuItem::with_id(app, "resume", "Tiếp tục ngay", false, None::<&str>)?;
+    let line = || PredefinedMenuItem::separator(app);
+    let pause_menu = Submenu::with_items(
+        app,
+        "Tạm dừng",
+        true,
+        &[
+            &MenuItem::with_id(app, "pause-hour", "Trong 1 giờ", true, None::<&str>)?,
+            &MenuItem::with_id(app, "pause-day", "Đến hết hôm nay", true, None::<&str>)?,
+            &line()?,
+            &resume,
+        ],
+    )?;
+    let menu = Menu::with_items(
+        app,
+        &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &b1, &b2, &c1, &c2, &line()?, &settings, &quit],
+    )?;
+    TrayIconBuilder::new()
+        .icon_templated(tauri::include_image!("icons/tray.png"))
+        .tooltip("Catlish")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "call" => visit(app, true),
+            level @ ("B1" | "B2" | "C1" | "C2") => {
+                if let Err(error) = set_level(app, level) {
+                    eprintln!("could not save the level: {error}");
+                }
+            }
+            "pause-hour" => pause(app, Some(now() + TimeDelta::hours(1))),
+            "pause-day" => pause(app, Some((now().date() + TimeDelta::days(1)).and_time(NaiveTime::MIN))),
+            "resume" => pause(app, None),
+            "home" => open_home(app),
+            "settings" => open_settings(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .build(app)?;
+
+    app.manage(App {
+        study: Mutex::new(study),
+        current: Mutex::new(None),
+        visit_started: Mutex::new(now()),
+        menu: MenuItems { topic, today, resume, levels: vec![b1, b2, c1, c2] },
+    });
+    refresh_menu(app.handle());
+
+    // Starting along with the Mac should stay quiet
+    if !(login::status() == "on" && login::mac_just_started()) {
+        open_home(app.handle());
+    }
+    let handle = app.handle().clone();
+    thread::spawn(move || keep_timetable(handle));
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        // Starting up must not take the keyboard away from the current app
+        .activate_ignoring_other_apps(false)
+        .invoke_handler(tauri::generate_handler![
+            card_area,
+            answered,
+            visit_done,
+            choose_level,
+            get_home,
+            show_settings,
+            practise,
+            call_cat,
+            get_settings,
+            save_settings,
+            set_login
+        ])
+        .setup(setup)
+        .build(tauri::generate_context!())
+        .expect("failed to start Catlish")
+        .run(|app, event| match event {
+            // Closing a window must not quit the app; only an explicit exit (with a code) does
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            // Opened again from Finder or Spotlight while already running
+            RunEvent::Reopen { .. } => open_home(app),
+            _ => {}
+        });
+}
