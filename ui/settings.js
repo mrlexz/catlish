@@ -1,6 +1,4 @@
 // Every change is saved at once. If it is refused, the form goes back to what is stored.
-const { invoke } = window.__TAURI__.core;
-const $ = (id) => document.getElementById(id);
 const windows = document.documentElement.dataset.os === "windows";
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
@@ -35,7 +33,8 @@ function say(text, bad = false) {
 }
 
 async function load() {
-  const { settings: s, topics, login } = await invoke("get_settings");
+  const { settings: s, topics, login, account: mine } = await invoke("get_settings");
+  showAccount(mine);
   $("topics").replaceChildren(...topics.map(({ id, name }) => {
     const label = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
     box.type = "checkbox"; box.value = id; box.checked = s.topics.includes(id); text.textContent = name;

@@ -26,11 +26,12 @@ function speak(kind, n) {
   $("says").textContent = Boss.line(kind, host.mood, n); $("says").hidden = false;
   clearTimeout(quiet); quiet = setTimeout(() => ($("says").hidden = true), 5000);
 }
+let account = { available: false };
 let info = null, words = [], away = false, time = "";
 let queue = [], card = null, deck = null, total = 0, done = 0, missed = new Set(), flipped = false;
 
 const due = () => words.filter((w) => w.due);
-const SCREENS = ["welcome", "home", "session", "quiz", "done", "stats", "own"];
+const SCREENS = ["welcome", "home", "session", "quiz", "done", "stats", "own", "board", "people"];
 const screen = () => SCREENS.find((id) => !$(id).hidden);
 function go(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
@@ -69,6 +70,7 @@ function button(parent, html, onclick) {
 async function refresh() {
   const data = await invoke("get_home");
   cast(data.host);
+  account = data.account;
   info = data.overview; words = data.words;
   window.catAway(data.catAway);
   if (screen() && !["home", "welcome"].includes(screen())) return;
@@ -87,7 +89,7 @@ async function refresh() {
   $("quizStart").hidden = !words.length;
   $("quizStart").disabled = words.length < QUIZ_FROM;
   $("quizStart").title = words.length < QUIZ_FROM ? `Cần học ít nhất ${QUIZ_FROM} từ để làm quiz` : "Tối đa 10 câu về các từ đã học";
-  $("statsOpen").hidden = !words.length;
+  $("statsOpen").hidden = !words.length; $("boardOpen").hidden = !account.available; $("peopleOpen").hidden = !account.admin;
   $("hard").hidden = !hard.length;
   $("hard").textContent = `Ôn ${hard.length} từ hay quên`;
   const today = new Date().getDay();
@@ -103,11 +105,12 @@ async function refresh() {
       () => start(() => words.filter((w) => w.topic === t.name)));
     b.querySelector(".name").textContent = t.name;
     b.disabled = !words.some((w) => w.topic === t.name);
-    if (t.id === "own") { b.onclick = openOwn; b.disabled = false; b.title = "Xem và thêm từ của bạn"; continue; }
+    if (t.id === "company" && account.admin) { b.onclick = () => openOwn("company"); b.disabled = false; b.title = "Xem và sửa bộ từ của công ty"; continue; }
+    if (t.id === "own") { b.onclick = () => openOwn("own"); b.disabled = false; b.title = "Xem và thêm từ của bạn"; continue; }
     b.title = b.disabled ? "Chưa học từ nào thuộc chủ đề này" : `Ôn chủ đề ${t.name.toLowerCase()}`;
   }
   if (!info.topics.some((t) => t.id === "own")) {
-    button($("shelf"), `${Room.OBJECTS.own}<span class="name">Từ của bạn</span><u>Thêm từ</u>`, openOwn).title = "Thêm từ của bạn bằng file CSV";
+    button($("shelf"), `${Room.OBJECTS.own}<span class="name">Từ của bạn</span><u>Thêm từ</u>`, () => openOwn("own")).title = "Thêm từ của bạn bằng file CSV";
   }
   $("shelf").style.setProperty("--items", $("shelf").children.length);
   go("home");

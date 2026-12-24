@@ -33,7 +33,7 @@
     <p class="lead" id="today"></p>
     <div class="buttons"><button class="primary" id="review"></button><button id="quizStart">Làm quiz</button><button id="call">Học từ mới</button></div>
     <button class="text" id="hard" hidden></button>
-    <div class="days7"><ol class="week" id="week" aria-label="Những ngày đã học trong 7 ngày qua"></ol><button class="text" id="statsOpen">Xem thống kê</button></div>
+    <div class="days7"><ol class="week" id="week" aria-label="Những ngày đã học trong 7 ngày qua"></ol><div class="links"><button class="text" id="statsOpen">Xem thống kê</button><button class="text" id="boardOpen" hidden>Bảng xếp hạng</button><button class="text" id="peopleOpen" hidden>Quản lý</button></div></div>
     <div class="shelf" id="shelf" role="group" aria-label="Ôn theo chủ đề"></div>
   </section>
 
@@ -88,6 +88,24 @@
     </div>
   </section>
 
+  <section id="board" hidden>
+    <button class="text" id="boardBack">Về phòng <span data-who></span></button>
+    <h1 class="small">Bảng xếp hạng tuần này</h1>
+    <p class="lead" id="boardNote" role="status"></p>
+    <div class="paper" id="boardPaper" tabindex="0" hidden><table><thead><tr><th></th><th>Tên</th><th>Tuần này</th><th>Đã nhớ</th><th>Học liền</th></tr></thead><tbody id="boardList"></tbody></table></div>
+    <div class="buttons"><button id="boardJoin"></button></div>
+  </section>
+
+  <section id="people" hidden>
+    <button class="text" id="peopleBack">Về phòng <span data-who></span></button>
+    <h1 class="small">Quản lý người dùng</h1>
+    <p class="lead" id="peopleNote" role="status"></p>
+    <form id="peopleAdd"><textarea id="peopleText" rows="2" spellcheck="false" aria-label="Email muốn thêm" placeholder="Dán một hoặc nhiều email để thêm người"></textarea><button class="primary" id="peopleSave">Thêm</button></form>
+    <input id="peopleFind" type="search" aria-label="Tìm người" placeholder="Tìm tên hoặc email" hidden>
+    <ul class="list" id="peopleList" tabindex="0" aria-label="Những người dùng được app"></ul>
+    <div class="buttons"><button id="peopleWords">Bộ từ của công ty</button></div>
+  </section>
+
   <section id="own" hidden>
     <button class="text" id="ownBack">Về phòng <span data-who></span></button>
     <h1 class="small" id="ownTitle"></h1>
@@ -97,7 +115,7 @@
         <tbody><tr><td lang="en">tidy</td><td>gọn gàng</td><td lang="en">Her desk is always tidy.</td><td>/ˈtaɪ.di/</td><td lang="en">keep something tidy</td></tr>
         <tr><td lang="en">break the ice</td><td>phá vỡ sự ngượng ngùng</td><td></td><td></td><td></td></tr></tbody></table></div>
     </div>
-    <p class="lead" id="ownNote">Bộ này được dạy như một chủ đề. Muốn học riêng bộ này, bỏ chọn các chủ đề khác trong Cài đặt.</p>
+    <p class="lead" id="ownNote"></p>
     <ul class="list" id="ownList" tabindex="0" aria-label="Các từ của bạn"></ul>
     <div id="ownPreview" hidden>
       <div class="paper"><table><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody id="ownRows"></tbody></table></div>
@@ -105,7 +123,7 @@
     </div>
     <input type="file" id="ownFile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
     <div class="buttons"><button class="primary" id="ownPick"></button><button class="primary" id="ownSave" hidden></button><button id="ownCancel" hidden>Bỏ qua file này</button>
-      <button id="ownReview">Ôn bộ này</button><button class="text" id="ownClear"></button></div>
+      <button id="ownReview">Ôn bộ này</button><button class="text" id="ownClear"></button><button class="text" id="ownSwitch" hidden></button></div>
   </section>
   <p id="status" role="alert"></p>
 </main>
@@ -116,5 +134,7 @@
 <script src="quiz.js"></script>
 <script src="stats.js"></script>
 <script src="own.js"></script>
+<script src="board.js"></script>
+<script src="people.js"></script>
 </body>
 </html>

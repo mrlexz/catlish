@@ -3,6 +3,7 @@
 
 mod own;
 mod quiz;
+pub mod shared;
 mod stats;
 
 use std::collections::{HashMap, HashSet};
@@ -23,15 +24,23 @@ const MAX_NAME: usize = 20;
 
 /// The topic of the learner's own words. It only exists while there are any.
 const OWN: &str = "own";
+/// The topic of the words the company shares, likewise.
+const COMPANY: &str = "company";
 
-const TOPICS: [(&str, &str); 6] = [
+const TOPICS: [(&str, &str); 7] = [
     ("work", "Công việc"),
     ("travel", "Du lịch"),
     ("technology", "Công nghệ"),
     ("health", "Sức khỏe"),
     ("feelings", "Cảm xúc và quan hệ"),
+    (COMPANY, "Từ của công ty"),
     (OWN, "Từ của bạn"),
 ];
+
+/// Topics that come and go with their words and are taught at every level.
+fn is_added(topic: &str) -> bool {
+    topic == OWN || topic == COMPANY
+}
 
 /// B1 to C1 follow the Oxford 3000 and 5000, C2 the Octanove Vocabulary Profile.
 const LEVELS: [&str; 4] = ["B1", "B2", "C1", "C2"];
@@ -61,7 +70,7 @@ impl Default for Settings {
         Self {
             level: "B1".into(),
             new_per_day: 8,
-            topics: TOPICS.iter().filter(|(id, _)| *id != OWN).map(|(id, _)| id.to_string()).collect(),
+            topics: TOPICS.iter().filter(|(id, _)| !is_added(id)).map(|(id, _)| id.to_string()).collect(),
             start: 9 * 60,
             end: 17 * 60,
             interval: 30,
@@ -126,7 +135,7 @@ impl Settings {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Word {
-    /// Empty for the learner's own words.
+    /// Empty for added words.
     pub level: &'static str,
     #[serde(skip)]
     topic: &'static str,
@@ -236,12 +245,16 @@ impl Study {
              );
              CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
         )?;
+        shared::create_tables(&db)?;
         let mut study = Self { db, words: Vec::new(), settings: Settings::default() };
         study.reload_words()?;
         if let Some(saved) = study.value("settings")?.and_then(|json| serde_json::from_str::<Settings>(&json).ok()) {
             if saved.check().is_ok() {
                 study.settings = saved;
             }
+        } else if study.has_topic(COMPANY) {
+            // The words arrived, but no level has been chosen yet
+            study.settings.topics.push(COMPANY.into());
         } else if let Some(level) = study.value("level")?.filter(|l| LEVELS.contains(&l.as_str())) {
             // Written by the first version, which only stored the level
             study.settings.level = level;
@@ -249,31 +262,59 @@ impl Study {
         Ok(study)
     }
 
-    /// The learner's own words replace built-in ones with the same spelling.
+    /// The learner's own words replace the company's with the same spelling, and those the built-in ones.
     fn reload_words(&mut self) -> Result<()> {
-        let mut words = self
-            .db
-            .prepare("SELECT word, ipa, mean, ex, col FROM own_words ORDER BY rowid")?
-            .query_map([], |r| {
-                Ok(Word { level: "", topic: OWN, word: r.get(0)?, ipa: r.get(1)?, mean: r.get(2)?, ex: r.get(3)?, col: r.get(4)? })
-            })?
-            .collect::<Result<Vec<_>>>()?;
-        let own: HashSet<String> = words.iter().map(|w| w.word.to_lowercase()).collect();
-        words.extend(built_in_words().into_iter().filter(|w| !own.contains(&w.word.to_lowercase())));
+        let mut words = Vec::new();
+        for (topic, table) in [(OWN, "own_words"), (COMPANY, "company_words")] {
+            let mut query = self.db.prepare(&format!("SELECT word, ipa, mean, ex, col FROM {table} ORDER BY rowid"))?;
+            let added = query.query_map([], |r| {
+                Ok(Word { level: "", topic, word: r.get(0)?, ipa: r.get(1)?, mean: r.get(2)?, ex: r.get(3)?, col: r.get(4)? })
+            })?;
+            for word in added {
+                words.push(word?);
+            }
+        }
+        words.extend(built_in_words());
+        let mut seen = HashSet::new();
+        words.retain(|w| seen.insert(w.word.to_lowercase()));
         self.words = words;
         Ok(())
     }
 
-    /// (id, name) of the topics there are words for.
-    pub fn topics(&self) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
-        TOPICS.into_iter().filter(|(id, _)| *id != OWN || self.own_words().next().is_some())
+    pub fn words_of<'a>(&'a self, topic: &'a str) -> impl Iterator<Item = &'a Word> {
+        self.words.iter().filter(move |w| w.topic == topic)
     }
 
-    fn value(&self, key: &str) -> Result<Option<String>> {
+    fn has_topic(&self, topic: &str) -> bool {
+        self.words_of(topic).next().is_some()
+    }
+
+    /// Choose an added topic when it gets its first words, and drop it with its last.
+    fn topic_came_or_went(&mut self, topic: &str, had_some: bool) -> Result<()> {
+        let has_some = self.has_topic(topic);
+        let chosen = &mut self.settings.topics;
+        if has_some && !had_some && !chosen.iter().any(|t| t == topic) {
+            chosen.push(topic.into());
+        } else if !has_some {
+            chosen.retain(|t| t != topic);
+            if chosen.is_empty() {
+                *chosen = Settings::default().topics;
+            }
+        }
+        // Until a level is chosen there is nothing to store, or the welcome would be skipped
+        if self.needs_welcome()? { Ok(()) } else { self.store_settings() }
+    }
+
+    /// (id, name) of the topics there are words for.
+    pub fn topics(&self) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+        TOPICS.into_iter().filter(|(id, _)| !is_added(id) || self.has_topic(id))
+    }
+
+    pub fn value(&self, key: &str) -> Result<Option<String>> {
         self.db.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0)).optional()
     }
 
-    fn set_value(&self, key: &str, value: &str) -> Result<()> {
+    pub fn set_value(&self, key: &str, value: &str) -> Result<()> {
         self.db.execute("INSERT OR REPLACE INTO settings VALUES (?1, ?2)", [key, value])?;
         Ok(())
     }
@@ -350,7 +391,7 @@ impl Study {
         let (new_today, _) = self.today(now)?;
         let last_was_new = self
             .db
-            .query_row("SELECT is_new FROM answers ORDER BY id DESC LIMIT 1", [], |r| r.get(0))
+            .query_row("SELECT is_new FROM answers ORDER BY at DESC, id DESC LIMIT 1", [], |r| r.get(0))
             .optional()?
             .unwrap_or(false);
 
@@ -371,7 +412,7 @@ impl Study {
         let topic = self.settings.topic_of(date).0;
         let mut seen = self.db.prepare("SELECT 1 FROM progress WHERE word = ?1")?;
         let mut other_topic = None;
-        for word in self.words.iter().filter(|w| (w.level == level || w.topic == OWN) && topics.iter().any(|t| t == w.topic)) {
+        for word in self.words.iter().filter(|w| (w.level == level || is_added(w.topic)) && topics.iter().any(|t| t == w.topic)) {
             if other_topic.is_some() && word.topic != topic || seen.exists([&word.word])? {
                 continue;
             }
@@ -406,7 +447,7 @@ impl Study {
         let mut topics = Vec::new();
         for (id, name) in self.topics() {
             let (mut met, mut total) = (0, 0);
-            for word in self.words.iter().filter(|w| w.topic == id && (w.level == self.settings.level || id == OWN)) {
+            for word in self.words.iter().filter(|w| w.topic == id && (w.level == self.settings.level || is_added(id))) {
                 total += 1;
                 met += usize::from(seen.exists([&word.word])?);
             }
@@ -453,7 +494,7 @@ impl Study {
             Some(_) => self
                 .db
                 .execute(
-                    "INSERT INTO answers (word, at, remembered, is_new) VALUES (?1, ?2, 1, 0)",
+                    "INSERT INTO answers (word, at, remembered, is_new, uid) VALUES (?1, ?2, 1, 0, lower(hex(randomblob(16))))",
                     [word, &stamp(now)],
                 )
                 .map(drop),
@@ -474,9 +515,12 @@ impl Study {
         } else {
             Some(now + Duration::hours(RETRY_HOURS))
         };
-        tx.execute("INSERT OR REPLACE INTO progress VALUES (?1, ?2, ?3)", params![word, level, due.map(stamp)])?;
         tx.execute(
-            "INSERT INTO answers (word, at, remembered, is_new) VALUES (?1, ?2, ?3, ?4)",
+            &format!("INSERT OR REPLACE INTO progress (word, box, due, changed) VALUES (?1, ?2, ?3, {})", shared::UTC_NOW),
+            params![word, level, due.map(stamp)],
+        )?;
+        tx.execute(
+            "INSERT INTO answers (word, at, remembered, is_new, uid) VALUES (?1, ?2, ?3, ?4, lower(hex(randomblob(16))))",
             params![word, stamp(now), remembered, before.is_none()],
         )?;
         tx.commit()

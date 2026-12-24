@@ -10,6 +10,7 @@ mod login;
 #[cfg_attr(target_os = "macos", path = "overlay/macos.rs")]
 #[cfg_attr(windows, path = "overlay/windows.rs")]
 mod overlay;
+mod cloud;
 mod study;
 
 use std::{
@@ -21,6 +22,7 @@ use std::{
 use chrono::{Local, NaiveDateTime, NaiveTime, TimeDelta};
 use rusqlite::Connection;
 use serde_json::json;
+use cloud::Cloud;
 use study::{Card, Settings, Study};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -33,9 +35,12 @@ use tauri::{ActivationPolicy, TitleBarStyle};
 /// thread::sleep may stop while the computer sleeps, so look at the clock often
 /// instead of sleeping until the next visit.
 const CLOCK_CHECK: Duration = Duration::from_secs(20);
+const SYNC_EVERY: Duration = Duration::from_secs(5 * 60);
 
 struct App {
     study: Mutex<Study>,
+    /// None in a build without a shared database.
+    cloud: Option<Cloud>,
     /// The word on screen, until it is answered.
     current: Mutex<Option<String>>,
     visit_started: Mutex<NaiveDateTime>,
@@ -199,11 +204,13 @@ fn show_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, 
 
 #[tauri::command]
 fn get_settings(state: State<App>) -> serde_json::Value {
+    let account = account(&state);
     let study = lock(&state.study);
     json!({
         "settings": study.settings(),
         "topics": study.topics().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>(),
         "login": login::status(),
+        "account": account,
     })
 }
 
@@ -224,10 +231,126 @@ fn set_login(enabled: bool) -> Result<(), String> {
 
 #[tauri::command]
 fn get_home(app: AppHandle, state: State<App>) -> Result<serde_json::Value, String> {
+    let account = account(&state);
     let study = lock(&state.study);
     let overview = study.overview(now()).map_err(|error| error.to_string())?;
     let words = study.flashcards(now()).map_err(|error| error.to_string())?;
-    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": overlay::is_open(&app) }))
+    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": overlay::is_open(&app), "account": account }))
+}
+
+/* The shared database. These commands wait for the network, so they run off the main thread. */
+
+fn cloud(state: &App) -> Result<&Cloud, String> {
+    state.cloud.as_ref().ok_or_else(|| "Bản này chưa có dữ liệu chung.".into())
+}
+
+fn account(state: &App) -> serde_json::Value {
+    state.cloud.as_ref().map_or(json!({ "available": false }), |cloud| cloud.status(&state.study))
+}
+
+/// Exchange progress and show what is new in the open windows.
+fn sync(app: &AppHandle) -> Result<(), String> {
+    let state: State<App> = app.state();
+    let Some(cloud) = &state.cloud else { return Ok(()) };
+    let result = cloud.sync(&state.study);
+    if let Ok(true) = result {
+        topics_changed(app);
+        eval(app, "home", "window.refresh && refresh()");
+    }
+    // Always, as it shows the time of the last exchange
+    eval(app, "settings", "window.loadAccount && loadAccount()");
+    result.map(drop)
+}
+
+fn eval(app: &AppHandle, window: &str, script: &str) {
+    if let Some(window) = app.get_webview_window(window) {
+        let _ = window.eval(script);
+    }
+}
+
+#[tauri::command(async)]
+fn send_code(state: State<App>, email: &str) -> Result<(), String> {
+    cloud(&state)?.send_code(email)
+}
+
+#[tauri::command(async)]
+fn sign_in(app: AppHandle, state: State<App>, email: &str, code: &str) -> Result<(), String> {
+    cloud(&state)?.sign_in(&state.study, email, code)?;
+    let synced = sync(&app);
+    // Another account may have brought other progress, even if the exchange failed
+    refresh_menu(&app);
+    eval(&app, "home", "window.refresh && refresh()");
+    synced
+}
+
+#[tauri::command(async)]
+fn sign_out(app: AppHandle, state: State<App>) -> Result<(), String> {
+    // Send the last answers along; without a network they wait here for the next time
+    let _ = sync(&app);
+    let done = cloud(&state)?.sign_out(&state.study);
+    eval(&app, "home", "window.refresh && refresh()");
+    done
+}
+
+#[tauri::command(async)]
+fn sync_now(app: AppHandle) -> Result<(), String> {
+    sync(&app)
+}
+
+#[tauri::command(async)]
+fn save_member(app: AppHandle, state: State<App>, name: &str, on_board: bool) -> Result<(), String> {
+    cloud(&state)?.save_member(&state.study, name, on_board)?;
+    eval(&app, "home", "window.refresh && refresh()");
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn get_board(app: AppHandle, state: State<App>) -> Result<serde_json::Value, String> {
+    sync(&app)?; // so that the learner's own row is up to date
+    cloud(&state)?.leaderboard(&state.study)
+}
+
+#[tauri::command(async)]
+fn get_people(state: State<App>) -> Result<serde_json::Value, String> {
+    cloud(&state)?.ask(&state.study, "people", &json!({}))
+}
+
+#[tauri::command(async)]
+fn add_people(state: State<App>, text: &str) -> Result<usize, String> {
+    cloud(&state)?.add_people(&state.study, text)
+}
+
+#[tauri::command(async)]
+fn remove_person(state: State<App>, entry: &str) -> Result<(), String> {
+    cloud(&state)?.ask(&state.study, "remove_person", &json!({ "p_entry": entry })).map(drop)
+}
+
+#[tauri::command(async)]
+fn set_admin(state: State<App>, email: &str, admin: bool) -> Result<(), String> {
+    cloud(&state)?.ask(&state.study, "set_admin", &json!({ "p_email": email, "p_admin": admin })).map(drop)
+}
+
+#[tauri::command]
+fn company_words(state: State<App>) -> serde_json::Value {
+    json!(lock(&state.study).company_words().collect::<Vec<_>>())
+}
+
+/// Look at a CSV file, or share its words with everybody when `save` is set.
+#[tauri::command(async)]
+fn import_company_words(app: AppHandle, state: State<App>, text: &str, save: bool) -> Result<serde_json::Value, String> {
+    let (import, words) = lock(&state.study).read_company_file(text)?;
+    if save {
+        cloud(&state)?.change_words(&state.study, "add_company_words", &json!({ "p_words": words }))?;
+        topics_changed(&app);
+    }
+    Ok(json!(import))
+}
+
+#[tauri::command(async)]
+fn remove_company_words(app: AppHandle, state: State<App>, word: Option<&str>) -> Result<(), String> {
+    cloud(&state)?.change_words(&state.study, "remove_company_words", &json!({ "p_word": word }))?;
+    topics_changed(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -403,6 +526,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(App {
         study: Mutex::new(study),
+        cloud: Cloud::new(),
         current: Mutex::new(None),
         visit_started: Mutex::new(now()),
         menu: MenuItems { topic, today, resume, call, levels: vec![b1, b2, c1, c2] },
@@ -415,6 +539,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     let handle = app.handle().clone();
     thread::spawn(move || keep_timetable(handle));
+    let handle = app.handle().clone();
+    thread::spawn(move || loop {
+        if let Err(error) = sync(&handle) {
+            eprintln!("could not sync: {error}");
+        }
+        thread::sleep(SYNC_EVERY);
+    });
     Ok(())
 }
 
@@ -441,6 +572,19 @@ fn main() {
             import_words,
             remove_words,
             call_cat,
+            send_code,
+            sign_in,
+            sign_out,
+            sync_now,
+            save_member,
+            get_board,
+            get_people,
+            add_people,
+            remove_person,
+            set_admin,
+            company_words,
+            import_company_words,
+            remove_company_words,
             get_settings,
             save_settings,
             set_login

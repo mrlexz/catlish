@@ -12,6 +12,7 @@ Anh Hồ dạy từ vựng tiếng Anh trên màn hình máy tính, cho Mac và 
 - **Thống kê:** chuỗi ngày học, biểu đồ 30 ngày, mức độ nhớ và những từ hay quên.
 - **Từ của bạn:** nhập từ file CSV.
 - **Chọn người dạy:** Anh Hồ (mặc định) hoặc mèo. Anh Hồ có ba mức khó tính, đổi tên được và biết nhận xét khi bạn nhớ, quên hay bấm "Để sau".
+- **Dùng chung trong công ty** (tùy chọn): đăng nhập bằng mã qua email để đồng bộ tiến độ giữa các máy, nhận bộ từ của công ty và tham gia bảng xếp hạng. Xem [cách cài DB chung](supabase/README.md).
 - **Tùy chỉnh** cấp độ, chủ đề, số từ mới mỗi ngày, giờ ghé, tạm dừng và tự mở khi bật máy.
 
 ![Trang thống kê](docs/stats.png)
@@ -30,7 +31,7 @@ Cần máy Mac chip Apple (M1 trở lên) và macOS 13 trở lên.
 
 Cần Windows 10 hoặc 11 bản 64-bit.
 
-1. Chạy file `Catlish_…_x64-setup.exe`. App chưa có chữ ký số nên Windows có thể cảnh báo; bấm "More info" rồi "Run anyway".
+1. Tải file `Catlish_…_x64-setup.exe` ở [trang phát hành](https://github.com/mrlexz/catlish/releases/latest) rồi chạy. App chưa có chữ ký số nên Windows có thể cảnh báo; bấm "More info" rồi "Run anyway".
 2. Để nghe phát âm, máy cần giọng đọc tiếng Anh. Nếu thiếu, thêm trong Settings, mục Time & language, Speech.
 
 ### Sau khi cài
@@ -51,7 +52,7 @@ Trong app, bấm cuốn sổ "Từ của bạn" trên kệ và chọn file. Bạ
 
 ## Dữ liệu của bạn
 
-Tiến độ học chỉ lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). App không có tài khoản và không gửi dữ liệu đi đâu.
+Tiến độ học lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). Nếu không đăng nhập, app không gửi dữ liệu đi đâu. Khi đăng nhập tài khoản công ty, app gửi lên DB chung các từ bạn đã học, câu trả lời đúng hay sai và giờ trả lời.
 
 ## Dành cho người phát triển
 
@@ -76,6 +77,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 | `src-tauri/data/` | Danh sách từ, mỗi cấp một file |
 | `ui/` | Giao diện; mèo được vẽ và chuyển động trong `cat.js`, sếp trong `boss.js` |
 | `.github/` | Build và thử bản Windows trên GitHub Actions |
+| `src-tauri/src/cloud.rs`, `supabase/` | Đăng nhập, đồng bộ và DB chung |
 | `preview/` | Trang xem thử các động tác của mèo và sếp trong trình duyệt |
 
 ## Nguồn từ vựng

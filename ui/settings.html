@@ -7,6 +7,24 @@
 <script src="os.js"></script>
 </head>
 <body>
+<form id="account" autocomplete="off" hidden>
+  <fieldset>
+    <legend>Tài khoản công ty</legend>
+    <div id="signedOut">
+      <div class="row"><label for="email">Email</label><span class="pairup"><input id="email" type="email" spellcheck="false" maxlength="120"><button type="button" id="sendCode">Gửi mã</button></span></div>
+      <div class="row" id="codeRow" hidden><label for="code">Mã trong email</label><span class="pairup"><input id="code" type="text" inputmode="numeric" spellcheck="false" maxlength="12"><button id="signIn">Đăng nhập</button></span></div>
+      <p class="note">Không bắt buộc. Đăng nhập để học tiếp trên máy khác và nhận bộ từ của công ty. App sẽ gửi lên từ bạn đã học, câu trả lời đúng hay sai và giờ trả lời.</p>
+    </div>
+    <div id="signedIn" hidden>
+      <div class="row"><span id="who2"></span><button type="button" id="signOut">Đăng xuất</button></div>
+      <div class="row"><label for="memberName">Tên hiển thị</label><input id="memberName" type="text" maxlength="30" spellcheck="false"></div>
+      <div class="row"><label for="onBoard">Tham gia bảng xếp hạng</label><input id="onBoard" type="checkbox" class="switch" role="switch"></div>
+      <p class="note">Khi tham gia, đồng nghiệp thấy tên, số từ và chuỗi ngày học của bạn, không thấy từng câu trả lời.</p>
+      <div class="row"><span class="note" id="synced"></span><button type="button" id="syncNow">Đồng bộ ngay</button></div>
+    </div>
+    <p class="status" id="accountStatus" role="status"></p>
+  </fieldset>
+</form>
 <form id="form" autocomplete="off">
   <fieldset>
     <legend>Nhân vật</legend>
@@ -50,6 +68,7 @@
   </fieldset>
 </form>
 <p class="status" id="status" role="status"></p>
+<script src="account.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 name: Windows
 on:
   push:
-    branches: [windows]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,8 @@ jobs:
             src-tauri/target
           key: windows-test-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      # Reaches the shared database through Windows' own TLS
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -- --ignored strangers
 
   build:
     runs-on: windows-latest

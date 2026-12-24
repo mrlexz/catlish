@@ -3,7 +3,7 @@
 
 use super::*;
 
-const MAX_WORDS: usize = 2000;
+pub(super) const MAX_WORDS: usize = 2000;
 const COLUMNS: usize = 5;
 /// Longest text per column, in characters, so that every card fits the screen.
 const MAX_LENGTH: [usize; COLUMNS] = [60, 120, 200, 60, 160];
@@ -20,16 +20,16 @@ const TITLES: [&[&str]; COLUMNS] = [
 #[derive(Debug, Serialize)]
 pub struct Import {
     /// The first few words, to check that the columns are right.
-    sample: Vec<Word>,
+    pub(super) sample: Vec<Word>,
     /// Words not in the learner's own list yet.
-    added: usize,
+    pub(super) added: usize,
     /// Words already in it, whose content is replaced.
-    updated: usize,
-    skipped: Vec<Skipped>,
+    pub(super) updated: usize,
+    pub(super) skipped: Vec<Skipped>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
-struct Skipped {
+pub(super) struct Skipped {
     line: u64,
     reason: String,
 }
@@ -53,7 +53,7 @@ fn separator(text: &str) -> u8 {
 }
 
 /// The words in a file and the lines that hold none.
-fn parse(text: &str) -> (Vec<Word>, Vec<Skipped>) {
+pub(super) fn parse(text: &str) -> (Vec<Word>, Vec<Skipped>) {
     let text = text.trim_start_matches('\u{feff}');
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(separator(text))
@@ -103,13 +103,17 @@ fn parse(text: &str) -> (Vec<Word>, Vec<Skipped>) {
     (words, skipped)
 }
 
+pub(super) fn nothing_usable(skipped: &[Skipped]) -> String {
+    let first = skipped.first().map_or(String::new(), |s| format!(" Dòng {}: {}.", s.line, s.reason));
+    format!("File này không có từ nào dùng được.{first}")
+}
+
 impl Study {
     /// Read a CSV file, and add its words when `save` is set.
     pub fn import(&mut self, text: &str, save: bool) -> std::result::Result<Import, String> {
         let (mut words, skipped) = parse(text);
         if words.is_empty() {
-            let first = skipped.first().map_or(String::new(), |s| format!(" Dòng {}: {}.", s.line, s.reason));
-            return Err(format!("File này không có từ nào dùng được.{first}"));
+            return Err(nothing_usable(&skipped));
         }
         // Progress is stored by spelling, so keep the one already in use
         let known: HashMap<_, _> = self.words.iter().map(|w| (w.word.to_lowercase(), w)).collect();
@@ -151,32 +155,25 @@ impl Study {
     }
 
     pub fn own_words(&self) -> impl Iterator<Item = &Word> {
-        self.words.iter().filter(|w| w.topic == OWN)
+        self.words_of(OWN)
     }
 
     /// Remove one word, or all of them. Progress is kept for words that the
-    /// built-in list has too, as those are still taught.
+    /// built-in or company list has too, as those are still taught.
     pub fn remove_own(&mut self, word: Option<&str>) -> Result<()> {
         let removed: Vec<String> =
             self.own_words().filter(|w| word.is_none_or(|name| w.word == name)).map(|w| w.word.clone()).collect();
-        let built_in: HashSet<String> = built_in_words().into_iter().map(|w| w.word).collect();
         let tx = self.db.transaction()?;
         for name in &removed {
             tx.execute("DELETE FROM own_words WHERE word = ?1", [name])?;
-            if !built_in.contains(name) {
-                tx.execute("DELETE FROM progress WHERE word = ?1", [name])?;
-            }
         }
         tx.commit()?;
         self.reload_words()?;
-        if self.own_words().next().is_none() {
-            self.settings.topics.retain(|t| t != OWN);
-            if self.settings.topics.is_empty() {
-                self.settings.topics = Settings::default().topics;
-            }
-            self.store_settings()?;
+        let taught: HashSet<&str> = self.words.iter().map(|w| w.word.as_str()).collect();
+        for name in removed.iter().filter(|name| !taught.contains(name.as_str())) {
+            self.db.execute("DELETE FROM progress WHERE word = ?1", [name])?;
         }
-        Ok(())
+        self.topic_came_or_went(OWN, true)
     }
 }
 
