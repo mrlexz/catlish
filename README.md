@@ -8,7 +8,7 @@ Anh Hồ dạy từ vựng tiếng Anh trên màn hình máy tính, cho Mac và 
 
 ## Tính năng
 
-- **600 từ** cấp B1, B2, C1 và C2, chia theo 5 chủ đề: công việc, du lịch, công nghệ, sức khỏe, cảm xúc và quan hệ. Mỗi từ có phiên âm, nghĩa, ví dụ, cụm từ hay dùng và phát âm.
+- **900 từ** đủ 6 cấp từ A1 đến C2, chia theo 5 chủ đề: công việc, du lịch, công nghệ, sức khỏe, cảm xúc và quan hệ. Mỗi từ có phiên âm, nghĩa, ví dụ, cụm từ hay dùng và phát âm.
 - **Ôn đúng lúc:** từ đã nhớ quay lại sau 1, 3, 7, 14 rồi 30 ngày. Từ chưa nhớ quay lại sau 2 giờ.
 - **Flashcard và quiz** để ôn bất cứ lúc nào. Quiz có 4 dạng câu hỏi: chọn nghĩa, chọn từ, nghe và gõ từ.
 - **Thống kê:** chuỗi ngày học, biểu đồ 30 ngày, mức độ nhớ và những từ hay quên.
@@ -138,4 +138,4 @@ Mỗi lần push, GitHub Actions build bản Windows rồi cài, dùng thử và
 
 ## Nguồn từ vựng
 
-Cấp độ B1–C1 được đối chiếu với Oxford 3000 và Oxford 5000. Cấp C2 dựa trên [Octanove Vocabulary Profile](https://github.com/openlanguageprofiles/olp-en-cefrj) (CC BY-SA 4.0). Nghĩa, ví dụ và cụm từ được soạn riêng cho Catlish. Dự án này không liên kết với Oxford University Press hay Octanove Labs.
+Cấp độ A1–C1 được đối chiếu với Oxford 3000 và Oxford 5000. Cấp C2 dựa trên [Octanove Vocabulary Profile](https://github.com/openlanguageprofiles/olp-en-cefrj) (CC BY-SA 4.0). Nghĩa, ví dụ và cụm từ được soạn riêng cho Catlish. Dự án này không liên kết với Oxford University Press hay Octanove Labs.

@@ -42,8 +42,8 @@ fn is_added(topic: &str) -> bool {
     topic == OWN || topic == COMPANY
 }
 
-/// B1 to C1 follow the Oxford 3000 and 5000, C2 the Octanove Vocabulary Profile.
-const LEVELS: [&str; 4] = ["B1", "B2", "C1", "C2"];
+/// A1 to C1 follow the Oxford 3000 and 5000, C2 the Octanove Vocabulary Profile.
+const LEVELS: [&str; 6] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -191,6 +191,8 @@ struct TopicProgress {
 
 fn built_in_words() -> Vec<Word> {
     let lists = LEVELS.into_iter().zip([
+        include_str!("../data/a1.txt"),
+        include_str!("../data/a2.txt"),
         include_str!("../data/b1.txt"),
         include_str!("../data/b2.txt"),
         include_str!("../data/c1.txt"),
@@ -560,10 +562,10 @@ mod tests {
         for w in &words {
             *per_group.entry((w.level, w.topic)).or_insert(0) += 1;
         }
-        assert_eq!(per_group.len(), 20);
+        assert_eq!(per_group.len(), 30);
         assert!(per_group.values().all(|n| *n == 30), "{per_group:?}");
         assert!(per_group.keys().all(|(_, t)| TOPICS.iter().any(|(id, _)| id == t)));
-        assert_eq!(words.iter().map(|w| &w.word).collect::<HashSet<_>>().len(), 600);
+        assert_eq!(words.iter().map(|w| &w.word).collect::<HashSet<_>>().len(), 900);
     }
 
     #[test]
@@ -693,7 +695,7 @@ mod tests {
         for bad in [
             Settings { topics: vec![], ..good.clone() },
             Settings { topics: vec!["sport".into()], ..good.clone() },
-            Settings { level: "A1".into(), ..good.clone() },
+            Settings { level: "D1".into(), ..good.clone() },
             Settings { interval: 0, ..good.clone() },
             Settings { end: good.start, ..good.clone() },
             Settings { character: "dog".into(), ..good.clone() },

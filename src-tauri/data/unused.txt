@@ -1,99 +1,33 @@
-# Cards left out: Oxford puts them at A1/A2 or does not list them. Not built into the app.
-schedule|/ˈskedʒ.uːl/|lịch trình|I have a busy schedule this week.|a busy schedule, on schedule
-colleague|/ˈkɑː.liːɡ/|đồng nghiệp|My colleague helped me with the report.|a close colleague, a former colleague
-interview|/ˈɪn.t̬ɚ.vjuː/|buổi phỏng vấn|She has a job interview tomorrow morning.|a job interview, prepare for an interview
-salary|/ˈsæl.ɚ.i/|tiền lương|He gets a good salary at the new company.|a monthly salary, raise a salary
-career|/kəˈrɪr/|sự nghiệp|She started her career as a teacher.|start a career, a successful career
-apply|/əˈplaɪ/|ứng tuyển, nộp đơn|I want to apply for this job.|apply for a job, apply to a company
-employee|/ɪmˈplɔɪ.iː/|nhân viên|Every employee has a name card.|a full-time employee, a new employee
-employer|/ɪmˈplɔɪ.ɚ/|người sử dụng lao động|My employer pays for the training course.|a former employer, a fair employer
-department|/dɪˈpɑːrt.mənt/|phòng ban|He works in the sales department.|the sales department, head of department
-organize|/ˈɔːr.ɡən.aɪz/|tổ chức, sắp xếp|Can you organize the meeting for Friday?|organize a meeting, organize files
-attend|/əˈtend/|tham dự|All managers must attend the training.|attend a meeting, attend a class
-arrange|/əˈreɪndʒ/|sắp xếp, thu xếp|Can you arrange a meeting for next week?|arrange a meeting, arrange to do something
+# Cards left out: they are A2 words beyond the 30 per topic, or Oxford does not list them. Not built into the app.
 suggest|/səˈdʒest/|đề xuất, gợi ý|I suggest starting with the easy tasks.|suggest an idea, suggest doing something
-manage|/ˈmæn.ɪdʒ/|quản lý; xoay xở được|He manages a team of six people.|manage a team, manage to do something
-goal|/ɡoʊl/|mục tiêu|Our goal is to sell one hundred units.|achieve a goal, set a goal
-task|/tæsk/|nhiệm vụ, công việc|This task takes about an hour.|complete a task, a difficult task
-ability|/əˈbɪl.ə.t̬i/|khả năng|She has the ability to explain things clearly.|the ability to do something, natural ability
-training|/ˈtreɪ.nɪŋ/|sự đào tạo|New staff get two weeks of training.|a training course, receive training
-available|/əˈveɪ.lə.bəl/|rảnh, có sẵn|Are you available on Monday afternoon?|available for work, easily available
 replace|/rɪˈpleɪs/|thay thế|Who will replace Anna when she leaves?|replace someone, replace A with B
-earn|/ɝːn/|kiếm được (tiền)|How much do you earn in a month?|earn money, earn a living
 luggage|/ˈlʌɡ.ɪdʒ/|hành lý|My luggage is too heavy to carry.|hand luggage, a piece of luggage
-passenger|/ˈpæs.ən.dʒɚ/|hành khách|Each passenger can bring one bag.|a train passenger, a passenger seat
-journey|/ˈdʒɝː.ni/|chuyến đi, hành trình|The journey takes about three hours.|a long journey, have a safe journey
-abroad|/əˈbrɑːd/|ở nước ngoài|She wants to study abroad next year.|go abroad, live abroad
 customs|/ˈkʌs.təmz/|hải quan|It took an hour to go through customs.|go through customs, a customs officer
 sightseeing|/ˈsaɪtˌsiː.ɪŋ/|sự tham quan|We went sightseeing in the old town.|go sightseeing, a sightseeing tour
 souvenir|/ˌsuː.vəˈnɪr/|quà lưu niệm|I bought a small souvenir for my sister.|a souvenir shop, buy souvenirs
-adventure|/ədˈven.tʃɚ/|cuộc phiêu lưu|Our trip to the jungle was an adventure.|a big adventure, an adventure holiday
 ferry|/ˈfer.i/|phà|We took the ferry to the island.|take a ferry, a ferry crossing
-platform|/ˈplæt.fɔːrm/|sân ga|The train leaves from platform four.|on the platform, platform number
-crowded|/ˈkraʊ.dɪd/|đông đúc|The beach is crowded in summer.|a crowded bus, crowded with tourists
-ancient|/ˈeɪn.ʃənt/|cổ xưa|We visited an ancient temple.|an ancient city, ancient history
 brochure|/broʊˈʃʊr/|tờ quảng cáo, sách giới thiệu|The hotel looked bigger in the brochure.|a travel brochure, a free brochure
-direction|/dəˈrek.ʃən/|phương hướng, chỉ đường|We walked in the wrong direction.|ask for directions, in the same direction
-route|/ruːt/|tuyến đường|This is the shortest route to the beach.|take a route, the best route
 scenery|/ˈsiː.nɚ.i/|phong cảnh|The mountain scenery was beautiful.|beautiful scenery, enjoy the scenery
-coast|/koʊst/|bờ biển|We drove along the coast all day.|along the coast, on the west coast
-valley|/ˈvæl.i/|thung lũng|A small river runs through the valley.|a green valley, in the valley
 transport|/ˈtræn.spɔːrt/|phương tiện đi lại, vận tải|Public transport is cheap in this city.|public transport, a means of transport
 backpack|/ˈbæk.pæk/|ba lô|He carried everything in one backpack.|a heavy backpack, pack a backpack
-device|/dɪˈvaɪs/|thiết bị|This device can measure your sleep.|a mobile device, an electronic device
-download|/ˈdaʊn.loʊd/|tải xuống|You can download the app for free.|download a file, a free download
 upload|/ˈʌp.loʊd/|tải lên|She uploads a new video every week.|upload a photo, upload to a website
 log in|/ˌlɑːɡ ˈɪn/|đăng nhập|I can't log in to my email.|log in to an account, log in with a password
-connect|/kəˈnekt/|kết nối|I can't connect to the internet.|connect to the internet, connect two devices
 wireless|/ˈwaɪr.ləs/|không dây|These wireless headphones are light.|a wireless network, wireless headphones
-repair|/rɪˈper/|sửa chữa|It costs too much to repair this laptop.|repair a car, a repair shop
-invent|/ɪnˈvent/|phát minh|Who invented the telephone?|invent a machine, a newly invented tool
-invention|/ɪnˈven.ʃən/|sự phát minh, phát minh|The wheel was a great invention.|a new invention, a useful invention
-virus|/ˈvaɪ.rəs/|vi-rút|My computer has a virus.|a computer virus, catch a virus
-digital|/ˈdɪdʒ.ə.t̬əl/|kỹ thuật số|I prefer a digital camera.|a digital camera, digital technology
-network|/ˈnet.wɝːk/|mạng lưới, mạng|Our office has a fast computer network.|a computer network, a wireless network
-research|/ˈriː.sɝːtʃ/|sự nghiên cứu|She does research on new batteries.|do research, medical research
 link|/lɪŋk/|đường dẫn, liên kết|I will send you the link by email.|click a link, a link to a website
-data|/ˈdeɪ.t̬ə/|dữ liệu|The company keeps its data on two computers.|collect data, personal data
 folder|/ˈfoʊl.dɚ/|thư mục|Put all the photos in one folder.|create a folder, an empty folder
-experiment|/ɪkˈsper.ə.mənt/|thí nghiệm|The students did an experiment with light.|do an experiment, a scientific experiment
-image|/ˈɪm.ɪdʒ/|hình ảnh|The image is not very clear.|a clear image, a digital image
-solution|/səˈluː.ʃən/|giải pháp|We found a simple solution to the problem.|find a solution, a solution to a problem
-error|/ˈer.ɚ/|lỗi|There is an error in the program.|an error message, make an error
-engine|/ˈen.dʒɪn/|động cơ|The engine makes a strange noise.|start the engine, a car engine
-equipment|/ɪˈkwɪp.mənt/|trang thiết bị|The office has modern equipment.|office equipment, a piece of equipment
-electronic|/ɪˌlekˈtrɑː.nɪk/|điện tử|Turn off all electronic devices now.|electronic devices, an electronic ticket
-tablet|/ˈtæb.lət/|viên thuốc|Take one tablet twice a day.|take a tablet, a sleeping tablet
-patient|/ˈpeɪ.ʃənt/|bệnh nhân|The nurse is talking to a patient.|treat a patient, a hospital patient
-injury|/ˈɪn.dʒɚ.i/|chấn thương|He has a knee injury from football.|a serious injury, a head injury
 sore|/sɔːr/|đau, nhức|I have a sore throat this morning.|a sore throat, sore feet
 ache|/eɪk/|đau nhức|My legs ache after the long walk.|a dull ache, ache all over
 cough|/kɑːf/|ho|I have had a cough for two weeks.|a bad cough, cough loudly
-diet|/ˈdaɪ.ət/|chế độ ăn|A healthy diet includes vegetables.|a healthy diet, go on a diet
-weight|/weɪt/|cân nặng|He lost weight after the summer.|lose weight, gain weight
 unfit|/ʌnˈfɪt/|không khỏe, thiếu thể lực|I am so unfit that I can't climb the stairs.|physically unfit, unfit for work
-disease|/dɪˈziːz/|bệnh|This disease is easy to treat.|heart disease, a serious disease
-illness|/ˈɪl.nəs/|sự đau ốm|She missed work because of illness.|a serious illness, mental illness
 bandage|/ˈbæn.dɪdʒ/|băng gạc|The nurse put a bandage on my arm.|put on a bandage, a clean bandage
 sweat|/swet/|đổ mồ hôi; mồ hôi|I always sweat a lot when I run.|start to sweat, covered in sweat
 allergy|/ˈæl.ɚ.dʒi/|dị ứng|Tell the waiter about your food allergy.|a food allergy, an allergy to nuts
 dizzy|/ˈdɪz.i/|chóng mặt|I felt dizzy when I stood up.|feel dizzy, a dizzy spell
 exhausted|/ɪɡˈzɑː.stɪd/|kiệt sức|I was exhausted after the long flight.|feel exhausted, completely exhausted
-energy|/ˈen.ɚ.dʒi/|năng lượng|I have no energy in the morning.|full of energy, save energy
-prevent|/prɪˈvent/|phòng ngừa, ngăn chặn|Washing your hands can prevent illness.|prevent disease, prevent someone from doing something
-avoid|/əˈvɔɪd/|tránh|Try to avoid sugar at night.|avoid doing something, avoid stress
-physical|/ˈfɪz.ɪ.kəl/|thuộc thể chất|Physical activity helps you sleep.|physical activity, physical health
 sneeze|/sniːz/|hắt hơi|Dust makes me sneeze.|sneeze loudly, a loud sneeze
 jealous|/ˈdʒel.əs/|ghen tị|He is jealous of his brother's success.|jealous of someone, make someone jealous
-nervous|/ˈnɝː.vəs/|hồi hộp, căng thẳng|I get nervous when I speak in public.|get nervous, nervous about something
-argue|/ˈɑːrɡ.juː/|tranh cãi|They often argue about money.|argue about something, argue with someone
-argument|/ˈɑːrɡ.jə.mənt/|cuộc tranh cãi|We had an argument last night.|have an argument, a heated argument
-relationship|/rɪˈleɪ.ʃən.ʃɪp/|mối quan hệ|She has a good relationship with her boss.|a close relationship, build a relationship
-support|/səˈpɔːrt/|ủng hộ, hỗ trợ|My family always supports me.|support someone, full support
 selfish|/ˈsel.fɪʃ/|ích kỷ|It was selfish to eat all the cake.|selfish behavior, a selfish person
 sociable|/ˈsoʊ.ʃə.bəl/|hòa đồng|My sister is sociable and loves parties.|a sociable person, very sociable
-rude|/ruːd/|thô lỗ|The driver was very rude to us.|rude to someone, a rude comment
-behave|/bɪˈheɪv/|cư xử|The children behaved well at dinner.|behave well, behave badly
 delegate|/ˈdel.ə.ɡeɪt/|giao việc, ủy quyền|Good managers know when to delegate.|delegate a task, delegate to someone
 workload|/ˈwɝːk.loʊd/|khối lượng công việc|My workload has doubled since March.|a heavy workload, reduce the workload
 strategy|/ˈstræt̬.ə.dʒi/|chiến lược|We need a new marketing strategy.|a marketing strategy, develop a strategy

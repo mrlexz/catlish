@@ -522,6 +522,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let today = MenuItem::with_id(app, "today", "", false, None::<&str>)?;
     let call = MenuItem::with_id(app, "call", "", true, None::<&str>)?;
     let home = MenuItem::with_id(app, "home", "Mở Catlish", true, None::<&str>)?;
+    let a1 = CheckMenuItem::with_id(app, "A1", "Từ mới cấp A1", true, false, None::<&str>)?;
+    let a2 = CheckMenuItem::with_id(app, "A2", "Từ mới cấp A2", true, false, None::<&str>)?;
     let b1 = CheckMenuItem::with_id(app, "B1", "Từ mới cấp B1", true, false, None::<&str>)?;
     let b2 = CheckMenuItem::with_id(app, "B2", "Từ mới cấp B2", true, false, None::<&str>)?;
     let c1 = CheckMenuItem::with_id(app, "C1", "Từ mới cấp C1", true, false, None::<&str>)?;
@@ -544,7 +546,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let menu = Menu::with_items(
         app,
-        &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &b1, &b2, &c1, &c2, &line()?, &version, &settings, &quit],
+        &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &a1, &a2, &b1, &b2, &c1, &c2, &line()?, &version, &settings, &quit],
     )?;
     // The menu bar tints a plain shape; the taskbar may be light or dark, so it gets the coloured icon
     #[cfg(target_os = "macos")]
@@ -556,7 +558,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "call" => visit(app, true),
-            level @ ("B1" | "B2" | "C1" | "C2") => {
+            level @ ("A1" | "A2" | "B1" | "B2" | "C1" | "C2") => {
                 if let Err(error) = set_level(app, level) {
                     eprintln!("could not save the level: {error}");
                 }
@@ -585,7 +587,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         visit_started: Mutex::new(now()),
         out: Mutex::new(false),
         updated_to: Mutex::new(updated_to),
-        menu: MenuItems { topic, today, resume, version, call, levels: vec![b1, b2, c1, c2] },
+        menu: MenuItems { topic, today, resume, version, call, levels: vec![a1, a2, b1, b2, c1, c2] },
     });
     refresh_menu(app.handle());
 

@@ -20,10 +20,12 @@
     <p class="says"><b></b><span></span></p>
     <div class="hello"><h1>Chào bạn!</h1><p>Bạn muốn học từ mới ở cấp nào?</p>
       <div class="levels">
-        <button data-l="B1"><strong>B1</strong><span lang="en">client, honest</span></button>
-        <button data-l="B2"><strong>B2</strong><span lang="en">negotiate, curious</span></button>
-        <button data-l="C1"><strong>C1</strong><span lang="en">heritage, eager</span></button>
-        <button data-l="C2"><strong>C2</strong><span lang="en">meticulous, wistful</span></button>
+        <button data-l="A1"><strong>A1 <small>Sơ cấp</small></strong><span lang="en">hungry, friend</span></button>
+        <button data-l="A2"><strong>A2 <small>Tiền trung cấp</small></strong><span lang="en">manager, polite</span></button>
+        <button data-l="B1"><strong>B1 <small>Trung cấp</small></strong><span lang="en">client, honest</span></button>
+        <button data-l="B2"><strong>B2 <small>Trung cấp cao</small></strong><span lang="en">negotiate, curious</span></button>
+        <button data-l="C1"><strong>C1 <small>Cao cấp</small></strong><span lang="en">heritage, eager</span></button>
+        <button data-l="C2"><strong>C2 <small>Thành thạo</small></strong><span lang="en">meticulous, wistful</span></button>
       </div>
       <p class="col">Bạn đổi lại được trong Cài đặt.</p></div>
     <div class="word"><h1 data-f="w" lang="en"></h1>

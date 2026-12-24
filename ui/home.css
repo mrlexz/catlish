@@ -40,8 +40,9 @@ button:not(.text):not(.gear):not(:disabled):active { translate:0 2px; }
 .gear svg { display:block; }
 #hard { margin-top:8px; }
 
-.levels { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:26px; max-width:460px; }
-.levels button { display:grid; gap:8px; padding:18px 20px; text-align:left; border:3px solid var(--ink); border-radius:16px; }
+.levels { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:22px; max-width:460px; }
+.levels small { font-size:14px; }
+.levels button { display:grid; gap:6px; padding:13px 18px; text-align:left; border:3px solid var(--ink); border-radius:16px; }
 .levels strong { font-size:28px; line-height:1; font-weight:var(--heavy,800); }
 .levels span { font-weight:500; }
 .levels button:hover { background:#fff3cf; }

@@ -27,9 +27,12 @@
 .card:not(.review) .again, .card.recall .mean, .card.recall .col, .card.recall .grade, .card:not(.recall) .ask { display:none; }
 .card .level:empty, .card .ipa:empty, .card p:empty, .card:not(.welcome) .hello, .card.welcome > :not(.hello):not(.says) { display:none; }
 .card .hello h1 { margin-bottom:6px; }
+/* The boss has greeted already, and six levels need the room */
+.lesson.boss .hello h1 { display:none; }
 .card .levels { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
 .card .hello button { padding:10px 12px; text-align:left; font-size:14px; }
 .card .hello strong { display:block; font-size:19px; font-weight:var(--heavy,800); }
+.card .hello small { font-size:13px; font-weight:700; }
 .card .hello .col { margin:12px 0 0; }
 .card .say { flex:none; margin-left:auto; width:42px; height:42px; padding:9px; border-radius:50%; background:var(--teal); color:#fff; }
 .card .say:hover { background:#0d6b62; }
