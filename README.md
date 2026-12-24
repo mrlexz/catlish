@@ -84,9 +84,15 @@ break the ice,phá vỡ sự ngượng ngùng
 
 Trong app, bấm cuốn sổ "Từ của bạn" trên kệ và chọn file. Bạn được xem trước khi thêm.
 
+## Cập nhật
+
+Từ bản 0.5.0, mỗi ngày một lần app hỏi GitHub xem có bản mới không. Nếu có, màn hình chính hiện nút **Cập nhật**: bấm một lần, app tự tải, cài rồi mở lại. Từ đã học vẫn được giữ. Muốn kiểm tra ngay thì vào **Cài đặt → Phiên bản**.
+
+Bản 0.4.1 trở về trước chưa có nút này, cần tải bản mới và cài tay một lần.
+
 ## Dữ liệu của bạn
 
-Tiến độ học lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). Nếu không đăng nhập, app không gửi dữ liệu đi đâu.
+Tiến độ học lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). Nếu không đăng nhập, app không gửi dữ liệu học đi đâu; nó chỉ hỏi GitHub xem có bản mới không.
 
 Khi đăng nhập, app gửi lên DB chung các từ bạn đã học, câu trả lời đúng hay sai và giờ trả lời. Đồng nghiệp chỉ thấy tên, số từ và chuỗi ngày học của bạn, nếu bạn tham gia bảng xếp hạng. Người quản lý trong app thấy thêm email và bạn đã đăng nhập hay chưa, không thấy kết quả học. Người quản trị DB đọc được toàn bộ dữ liệu trên đó.
 
@@ -116,7 +122,7 @@ supabase/tests/run.sh
 supabase/tests/run-app.sh
 ```
 
-Mỗi lần push, GitHub Actions build bản Windows rồi cài và dùng thử trên một máy ảo Windows.
+Mỗi lần push, GitHub Actions build bản Windows rồi cài, dùng thử và cập nhật thử từ một bản cũ trên máy ảo Windows.
 
 | Thư mục | Nội dung |
 |---|---|
@@ -124,6 +130,7 @@ Mỗi lần push, GitHub Actions build bản Windows rồi cài và dùng thử 
 | `src-tauri/src/overlay/`, `login/` | Lớp trong suốt trên màn hình và tự mở khi bật máy, riêng cho từng hệ điều hành |
 | `src-tauri/data/` | Danh sách từ, mỗi cấp một file |
 | `ui/` | Giao diện; mèo được vẽ và chuyển động trong `cat.js`, sếp trong `boss.js` |
+| `release/` | Phát hành bản mới |
 | `.github/` | Build và thử bản Windows trên GitHub Actions |
 | `src-tauri/src/cloud.rs`, `supabase/` | Đăng nhập, đồng bộ và DB chung |
 | `docs/` | Ảnh trong trang này |
