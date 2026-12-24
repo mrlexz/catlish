@@ -27,6 +27,6 @@ pub fn set(enabled: bool) -> Result<(), String> {
 }
 
 /// Whether a launch now is most likely macOS opening login items.
-pub fn mac_just_started() -> bool {
-    NSProcessInfo::processInfo().systemUptime() < 180.0
+pub fn started_by_system() -> bool {
+    status() == "on" && NSProcessInfo::processInfo().systemUptime() < 180.0
 }

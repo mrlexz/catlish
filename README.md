@@ -1,6 +1,6 @@
 # Catlish
 
-Chú mèo dạy từ vựng tiếng Anh trên màn hình Mac. Vài lần mỗi ngày, mèo đi vào từ mép trái màn hình, vẫy tay chào rồi đưa ra một từ. Bạn trả lời "Đã nhớ" hoặc "Chưa nhớ", mèo đi tiếp và bạn quay lại công việc.
+Anh Hồ dạy từ vựng tiếng Anh trên màn hình máy tính, cho Mac và Windows. Vài lần mỗi ngày, anh đi vào từ mép trái màn hình, vẫy tay chào rồi đưa ra một từ. Bạn trả lời "Đã nhớ" hoặc "Chưa nhớ", anh đi tiếp và bạn quay lại công việc. Thích mèo hơn thì đổi sang mèo trong Cài đặt.
 
 ![Phòng mèo: các nút ôn tập, những ngày đã học và kệ chủ đề](docs/home.png)
 
@@ -11,11 +11,14 @@ Chú mèo dạy từ vựng tiếng Anh trên màn hình Mac. Vài lần mỗi n
 - **Flashcard và quiz** để ôn bất cứ lúc nào. Quiz có 4 dạng câu hỏi: chọn nghĩa, chọn từ, nghe và gõ từ.
 - **Thống kê:** chuỗi ngày học, biểu đồ 30 ngày, mức độ nhớ và những từ hay quên.
 - **Từ của bạn:** nhập từ file CSV.
-- **Tùy chỉnh** cấp độ, chủ đề, số từ mới mỗi ngày, giờ mèo ghé, tạm dừng và tự mở khi bật máy.
+- **Chọn người dạy:** Anh Hồ (mặc định) hoặc mèo. Anh Hồ có ba mức khó tính, đổi tên được và biết nhận xét khi bạn nhớ, quên hay bấm "Để sau".
+- **Tùy chỉnh** cấp độ, chủ đề, số từ mới mỗi ngày, giờ ghé, tạm dừng và tự mở khi bật máy.
 
 ![Trang thống kê](docs/stats.png)
 
 ## Cài đặt
+
+### Mac
 
 Cần máy Mac chip Apple (M1 trở lên) và macOS 13 trở lên.
 
@@ -23,7 +26,16 @@ Cần máy Mac chip Apple (M1 trở lên) và macOS 13 trở lên.
 2. Mở Catlish. App chưa được Apple xác nhận nên macOS sẽ chặn lần đầu.
 3. Vào Cài đặt hệ thống, mục Quyền riêng tư và bảo mật, kéo xuống và bấm "Vẫn mở".
 
-Catlish nằm trên thanh menu, không hiện ở Dock. Đóng cửa sổ thì mèo vẫn ghé theo giờ; muốn tắt hẳn, chọn "Thoát Catlish" ở biểu tượng trên thanh menu.
+### Windows
+
+Cần Windows 10 hoặc 11 bản 64-bit.
+
+1. Chạy file `Catlish_…_x64-setup.exe`. App chưa có chữ ký số nên Windows có thể cảnh báo; bấm "More info" rồi "Run anyway".
+2. Để nghe phát âm, máy cần giọng đọc tiếng Anh. Nếu thiếu, thêm trong Settings, mục Time & language, Speech.
+
+### Sau khi cài
+
+Catlish nằm trên thanh menu của Mac hoặc khay hệ thống của Windows, không hiện ở Dock hay thanh taskbar khi đã đóng cửa sổ. Đóng cửa sổ thì Anh Hồ vẫn ghé theo giờ; muốn tắt hẳn, chọn "Thoát Catlish" ở biểu tượng Catlish ở đó.
 
 ## Nhập từ của bạn
 
@@ -39,13 +51,13 @@ Trong app, bấm cuốn sổ "Từ của bạn" trên kệ và chọn file. Bạ
 
 ## Dữ liệu của bạn
 
-Tiến độ học chỉ lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/catlish.db`. App không có tài khoản và không gửi dữ liệu đi đâu.
+Tiến độ học chỉ lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). App không có tài khoản và không gửi dữ liệu đi đâu.
 
 ## Dành cho người phát triển
 
-Catlish viết bằng Rust với [Tauri 2](https://tauri.app), giao diện là HTML, CSS và JavaScript thuần. Cần có Rust, Node.js (để chạy Tauri CLI) và Xcode Command Line Tools.
+Catlish viết bằng Rust với [Tauri 2](https://tauri.app), giao diện là HTML, CSS và JavaScript thuần. Cần có Rust, Node.js (để chạy Tauri CLI), cùng Xcode Command Line Tools trên Mac hoặc Visual Studio Build Tools trên Windows.
 
-Tạo app và file `.dmg` trong `src-tauri/target/release/bundle/`:
+Tạo bản cài cho hệ điều hành đang dùng, trong `src-tauri/target/release/bundle/`:
 
 ```bash
 npx @tauri-apps/cli@2 build
@@ -60,10 +72,11 @@ cargo test --manifest-path src-tauri/Cargo.toml
 | Thư mục | Nội dung |
 |---|---|
 | `src-tauri/src/study.rs`, `study/` | Chọn từ, lịch ôn, quiz, thống kê, nhập CSV |
-| `src-tauri/src/overlay.rs` | Lớp trong suốt cho mèo đi trên màn hình |
+| `src-tauri/src/overlay/`, `login/` | Lớp trong suốt trên màn hình và tự mở khi bật máy, riêng cho từng hệ điều hành |
 | `src-tauri/data/` | Danh sách từ, mỗi cấp một file |
-| `ui/` | Giao diện; mèo được vẽ và chuyển động trong `cat.js` |
-| `preview/` | Trang xem thử các động tác của mèo trong trình duyệt |
+| `ui/` | Giao diện; mèo được vẽ và chuyển động trong `cat.js`, sếp trong `boss.js` |
+| `.github/` | Build và thử bản Windows trên GitHub Actions |
+| `preview/` | Trang xem thử các động tác của mèo và sếp trong trình duyệt |
 
 ## Nguồn từ vựng
 

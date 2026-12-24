@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <title>Catlish</title>
 <link rel="stylesheet" href="home.css">
+<script src="os.js"></script>
 </head>
 <body>
 <div class="grip" data-tauri-drag-region></div>
 <div class="scene" aria-hidden="true">
   <div id="view"></div>
   <div id="cat"></div>
-  <p class="note" id="away" hidden>Mèo đang ở ngoài<br>màn hình của bạn</p>
+  <p class="note" id="away" hidden><span data-who></span> đang ở ngoài màn hình của bạn</p>
   <div id="shutters"></div>
+  <p class="says" id="says" hidden></p>
 </div>
 <main>
   <section id="welcome" hidden>
-    <h1>Chào bạn, mình là mèo dạy từ vựng</h1>
-    <p class="lead">Mỗi ngày mình ghé vài lần, mỗi lần một từ tiếng Anh. Bạn muốn bắt đầu ở cấp nào?</p>
+    <h1>Chào bạn, <span data-who></span> sẽ dạy bạn từ vựng</h1>
+    <p class="lead">Mỗi ngày ghé vài lần, mỗi lần một từ tiếng Anh. Bạn muốn bắt đầu ở cấp nào?</p>
     <div class="levels">
       <button data-level="B1"><strong>B1</strong><span lang="en">client, honest</span></button>
       <button data-level="B2"><strong>B2</strong><span lang="en">negotiate, curious</span></button>
@@ -55,7 +57,7 @@
     <h1 id="doneTitle"></h1>
     <p class="lead" id="result"></p>
     <ul class="list" id="missedList"></ul>
-    <div class="buttons"><button class="primary" id="again"></button><button id="back">Về phòng mèo</button></div>
+    <div class="buttons"><button class="primary" id="again"></button><button id="back">Về phòng <span data-who></span></button></div>
   </section>
 
   <section id="quiz" hidden>
@@ -73,7 +75,7 @@
   </section>
 
   <section id="stats" hidden>
-    <button class="text" id="statsBack">Về phòng mèo</button>
+    <button class="text" id="statsBack">Về phòng <span data-who></span></button>
     <h1 class="small" id="met"></h1>
     <p class="lead" id="facts"></p>
     <div class="paper">
@@ -87,7 +89,7 @@
   </section>
 
   <section id="own" hidden>
-    <button class="text" id="ownBack">Về phòng mèo</button>
+    <button class="text" id="ownBack">Về phòng <span data-who></span></button>
     <h1 class="small" id="ownTitle"></h1>
     <div id="ownHelp">
       <p class="lead">Ghi từ vào Excel, Numbers hoặc Google Sheets theo các cột dưới đây, rồi lưu thành file CSV. Chỉ cần có từ và nghĩa, các cột khác có thể để trống.</p>
@@ -95,7 +97,7 @@
         <tbody><tr><td lang="en">tidy</td><td>gọn gàng</td><td lang="en">Her desk is always tidy.</td><td>/ˈtaɪ.di/</td><td lang="en">keep something tidy</td></tr>
         <tr><td lang="en">break the ice</td><td>phá vỡ sự ngượng ngùng</td><td></td><td></td><td></td></tr></tbody></table></div>
     </div>
-    <p class="lead" id="ownNote">Mèo dạy bộ này như một chủ đề. Muốn học riêng bộ này, bỏ chọn các chủ đề khác trong Cài đặt.</p>
+    <p class="lead" id="ownNote">Bộ này được dạy như một chủ đề. Muốn học riêng bộ này, bỏ chọn các chủ đề khác trong Cài đặt.</p>
     <ul class="list" id="ownList" tabindex="0" aria-label="Các từ của bạn"></ul>
     <div id="ownPreview" hidden>
       <div class="paper"><table><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody id="ownRows"></tbody></table></div>
@@ -108,6 +110,7 @@
   <p id="status" role="alert"></p>
 </main>
 <script src="cat.js"></script>
+<script src="boss.js"></script>
 <script src="room.js"></script>
 <script src="home.js"></script>
 <script src="quiz.js"></script>

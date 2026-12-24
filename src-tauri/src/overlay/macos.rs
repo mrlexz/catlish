@@ -17,7 +17,7 @@ use serde::Deserialize;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "cat";
-const HEIGHT: f64 = 440.0;
+const HEIGHT: f64 = 500.0;
 const HOVER_POLL: Duration = Duration::from_millis(40);
 
 /// Rectangle in CSS pixels from the top left of the overlay.

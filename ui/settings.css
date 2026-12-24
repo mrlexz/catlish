@@ -3,13 +3,16 @@
 * { box-sizing:border-box; }
 body { margin:0; padding:20px 26px 16px; background:var(--bg); color:var(--ink); cursor:default; user-select:none; -webkit-user-select:none;
   font:500 15px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif; }
-fieldset { margin:0 0 18px; padding:0 0 16px; border:0; border-bottom:1px solid var(--line); }
+fieldset { margin:0 0 14px; padding:0 0 12px; border:0; border-bottom:1px solid var(--line); }
 fieldset:last-child { border:0; margin:0; padding:0; }
-legend { padding:0; margin-bottom:8px; font-size:19px; font-weight:800; }
+legend { padding:0; margin-bottom:8px; font-size:19px; font-weight:var(--heavy,800); }
 .row { display:flex; align-items:center; justify-content:space-between; min-height:36px; }
 .row output { margin-right:12px; font-weight:700; }
 input[type=range] { width:150px; vertical-align:middle; accent-color:var(--teal); }
 select { font:inherit; color:inherit; min-width:118px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:var(--soft); }
+[hidden] { display:none !important; }
+input[type=text] { font:inherit; font-weight:700; color:inherit; width:190px; padding:5px 10px; border:1px solid var(--line); border-radius:8px; background:var(--soft); user-select:text; -webkit-user-select:text; }
+.slim span { padding:4px 12px; }
 .note { margin:8px 0 0; font-size:13px; color:var(--muted); }
 .segments { display:flex; padding:3px; border-radius:10px; background:var(--soft); }
 .segments input, .topics input { position:absolute; opacity:0; pointer-events:none; }
@@ -26,3 +29,5 @@ select { font:inherit; color:inherit; min-width:118px; padding:5px 8px; border:1
 .status { min-height:20px; margin:12px 0 0; font-size:14px; color:var(--muted); }
 .status.bad { color:var(--bad); }
 @media (prefers-reduced-motion:reduce) { .switch, .switch::after { transition:none; } }
+/* Segoe UI jumps from bold to a much wider black */
+[data-os=windows] { --heavy:700; }

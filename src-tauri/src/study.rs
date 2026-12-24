@@ -18,6 +18,9 @@ const GRACE_MINUTES: i64 = 5;
 const INTERVALS: [i64; 5] = [1, 3, 7, 14, 30];
 const RETRY_HOURS: i64 = 2;
 
+/// Longest name for the boss, so that it fits the desk sign and the menu.
+const MAX_NAME: usize = 20;
+
 /// The topic of the learner's own words. It only exists while there are any.
 const OWN: &str = "own";
 
@@ -45,6 +48,12 @@ pub struct Settings {
     pub end: i64,
     /// Average minutes between visits.
     pub interval: i64,
+    /// Who brings the words: "cat" or "boss".
+    pub character: String,
+    /// What the learner calls the boss.
+    pub boss_name: String,
+    /// How the boss talks: 0 gentle, 1 normal, 2 stern.
+    pub mood: i64,
 }
 
 impl Default for Settings {
@@ -56,6 +65,9 @@ impl Default for Settings {
             start: 9 * 60,
             end: 17 * 60,
             interval: 30,
+            character: "boss".into(),
+            boss_name: "Anh Hồ".into(),
+            mood: 1,
         }
     }
 }
@@ -78,7 +90,18 @@ impl Settings {
         if self.start < 0 || self.end > 24 * 60 || self.end - self.start < self.interval {
             return Err("Giờ kết thúc phải sau giờ bắt đầu, đủ cho ít nhất một lượt.");
         }
+        if !["cat", "boss"].contains(&self.character.as_str()) || !(0..=2).contains(&self.mood) {
+            return Err("Nhân vật này chưa có trong app.");
+        }
+        if self.boss_name.trim().is_empty() || self.boss_name.chars().count() > MAX_NAME {
+            return Err("Tên sếp phải có từ 1 đến 20 ký tự.");
+        }
         Ok(())
+    }
+
+    /// The character's name inside a sentence.
+    pub fn host_name(&self) -> &str {
+        if self.character == "boss" { self.boss_name.trim() } else { "mèo" }
     }
 
     /// Visits per day: one per slot of `interval` minutes.
@@ -629,6 +652,9 @@ mod tests {
             Settings { level: "A1".into(), ..good.clone() },
             Settings { interval: 0, ..good.clone() },
             Settings { end: good.start, ..good.clone() },
+            Settings { character: "dog".into(), ..good.clone() },
+            Settings { boss_name: "  ".into(), ..good.clone() },
+            Settings { mood: 3, ..good.clone() },
         ] {
             assert!(s.save_settings(bad).is_err());
         }
@@ -639,6 +665,18 @@ mod tests {
         assert_eq!(*s.settings(), good);
         assert!(!s.needs_welcome().unwrap());
         std::fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn settings_from_before_the_boss_still_load() {
+        let s = study();
+        s.set_value("settings", r#"{"level":"C1","new_per_day":10,"topics":["work"],"start":540,"end":1020,"interval":30}"#).unwrap();
+        let s = Study::new(s.db).unwrap();
+        assert_eq!((s.settings().level.as_str(), s.settings().new_per_day), ("C1", 10));
+        assert_eq!(s.settings().host_name(), "Anh Hồ");
+        assert_eq!(Settings { character: "cat".into(), ..Settings::default() }.host_name(), "mèo");
+        let boss = Settings { character: "boss".into(), boss_name: " Anh Ba ".into(), ..Settings::default() };
+        assert_eq!(boss.host_name(), "Anh Ba");
     }
 
     #[test]

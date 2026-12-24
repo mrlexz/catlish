@@ -39,7 +39,8 @@
     </svg>`;
   }
 
-  function front(time) {
+  function front(time, host = {}) {
+    if (host.character === "boss") return office(time, host.name);
     const lit = time === "night" || time === "dusk";
     const slats = (x) => [0, 1].map((k) => Array.from({ length: 8 }, (_, i) => `<path d="M${x + 11} ${151 + k * 142 + i * 14}h40" stroke="#1f5c43" stroke-width="5" stroke-linecap="round"/>`).join("")).join("");
     const shutter = (x, side) => `<g class="shutter ${side}"><rect x="${x}" y="126" width="62" height="298" rx="4" fill="#2f8060" stroke="${INK}" stroke-width="3.5"/>
@@ -56,6 +57,26 @@
         <ellipse cx="292" cy="72" rx="32" ry="29" fill="${lit ? "#ff7b45" : "#d8432f"}" stroke="${INK}" stroke-width="3.5"/>
         <path d="M292 43C276 52 276 92 292 101C308 92 308 52 292 43Z" fill="${lit ? "#ffb257" : "#e65a3d"}" stroke="${INK}" stroke-width="2" stroke-opacity=".45"/>
         <rect x="278" y="38" width="28" height="8" rx="3" fill="#e8b23c" stroke="${INK}" stroke-width="3"/><rect x="278" y="98" width="28" height="8" rx="3" fill="#e8b23c" stroke="${INK}" stroke-width="3"/></g>
+    </svg>`;
+  }
+
+  /* The boss's office: blinds, a clock that is right, a plant and a name on the desk. */
+  function office(time, name) {
+    const now = new Date(), turn = (deg, r, w) => `<path d="M297 60V${60 - r}" transform="rotate(${deg} 297 60)" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M297 34V${i % 3 ? 37 : 40}" transform="rotate(${i * 30} 297 60)" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`).join("");
+    const blade = (d, c) => `<path d="${d}" fill="${c}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    const sign = document.createElement("b");
+    sign.textContent = name;
+    return `<svg viewBox="0 0 340 580" width="340" height="580">
+      <rect x="66" y="100" width="208" height="22" rx="5" fill="#34466b" stroke="${INK}" stroke-width="3.5"/>
+      ${[0, 1].map((i) => `<rect x="${74 + i * 3}" y="${122 + i * 7}" width="${192 - i * 6}" height="7" fill="#f3ead9" stroke="${INK}" stroke-width="2.5"/>`).join("")}
+      <path d="M262 122V214" stroke="${INK}" stroke-width="2.2"/><circle cx="262" cy="217" r="4.5" fill="#d9434e" stroke="${INK}" stroke-width="2.2"/>
+      <circle cx="297" cy="60" r="33" fill="#fffaf0" stroke="${INK}" stroke-width="4"/>${ticks}
+      ${turn((now.getHours() % 12) * 30 + now.getMinutes() / 2, 13, 4.4)}${turn(now.getMinutes() * 6, 20, 3.2)}<circle cx="297" cy="60" r="3" fill="#d9434e"/>
+      ${blade("M36 478C10 452 6 420 12 392C30 412 40 444 40 478Z", "#3f8a5c")}${blade("M40 478C28 436 34 396 50 366C62 402 60 442 48 478Z", "#4fa06c")}${blade("M48 478C54 446 66 420 86 406C86 438 72 464 54 480Z", "#3f8a5c")}
+      <path d="M16 476H76L68 541H24Z" fill="#d97b4a" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 474H80V488H12Z" fill="#e8925f" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <g><path d="M112 441L108 468H232L228 441Z" fill="#e8b23c" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M104 468H236V476H104Z" fill="${INK}"/>
+        <text x="170" y="460" text-anchor="middle" fill="${INK}" style="font:800 15px ui-rounded,'SF Pro Rounded',system-ui" ${name.length > 11 ? 'textLength="108" lengthAdjust="spacingAndGlyphs"' : ""}>${sign.innerHTML}</text></g>
     </svg>`;
   }
 

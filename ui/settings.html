@@ -4,9 +4,23 @@
 <meta charset="utf-8">
 <title>Cài đặt Catlish</title>
 <link rel="stylesheet" href="settings.css">
+<script src="os.js"></script>
 </head>
 <body>
 <form id="form" autocomplete="off">
+  <fieldset>
+    <legend>Nhân vật</legend>
+    <div class="row"><span id="who">Ai dạy bạn</span>
+      <div class="segments" role="radiogroup" aria-labelledby="who">
+        <label><input type="radio" name="character" value="cat"><span>Mèo</span></label>
+        <label><input type="radio" name="character" value="boss"><span>Sếp</span></label></div></div>
+    <div class="row bossOnly"><label for="bossName">Tên sếp</label><input id="bossName" type="text" maxlength="20" spellcheck="false"></div>
+    <div class="row bossOnly"><span id="md">Độ khó tính</span>
+      <div class="segments slim" role="radiogroup" aria-labelledby="md">
+        <label><input type="radio" name="mood" value="0"><span>Hiền</span></label>
+        <label><input type="radio" name="mood" value="1"><span>Bình thường</span></label>
+        <label><input type="radio" name="mood" value="2"><span>Nghiêm</span></label></div></div>
+  </fieldset>
   <fieldset>
     <legend>Từ mới</legend>
     <div class="row"><span id="lv">Cấp độ</span>
@@ -17,10 +31,10 @@
         <label><input type="radio" name="level" value="C2"><span>C2</span></label></div></div>
     <div class="row"><label for="count">Tối đa mỗi ngày</label><span><output id="countText"></output><input id="count" type="range" min="1" max="20"></span></div>
     <div class="topics" id="topics" role="group" aria-label="Chủ đề"></div>
-    <p class="note">Mỗi ngày mèo dạy một chủ đề, lần lượt trong các chủ đề đã chọn. Cấp độ B1–C1 đối chiếu theo Oxford 3000 và 5000, C2 theo Octanove Vocabulary Profile (CC BY-SA 4.0).</p>
+    <p class="note">Mỗi ngày học một chủ đề, lần lượt trong các chủ đề đã chọn. Cấp độ B1–C1 đối chiếu theo Oxford 3000 và 5000, C2 theo Octanove Vocabulary Profile (CC BY-SA 4.0).</p>
   </fieldset>
   <fieldset>
-    <legend>Giờ mèo ghé</legend>
+    <legend>Giờ ghé</legend>
     <div class="row"><label for="start">Từ</label><select id="start"></select></div>
     <div class="row"><label for="end">Đến</label><select id="end"></select></div>
     <div class="row"><label for="interval">Cách nhau khoảng</label><select id="interval">
@@ -32,6 +46,7 @@
     <legend>Khởi động</legend>
     <div class="row"><label for="login">Mở Catlish khi bật máy</label><input id="login" type="checkbox" class="switch" role="switch"></div>
     <p class="note" id="loginNote" hidden></p>
+    <p class="note" id="voiceNote" hidden>Máy chưa có giọng đọc tiếng Anh. Thêm trong Settings của Windows: Time &amp; language, Speech, Add voices, chọn English (United States).</p>
   </fieldset>
 </form>
 <p class="status" id="status" role="status"></p>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catlish – xem thử sếp</title>
+<style>
+  :root { --ink:#3a2b33; --teal:#12857a; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; color:var(--ink); background:#fff; font:500 16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif; }
+  .stage { position:relative; height:470px; overflow:hidden; background:linear-gradient(#a9cdbf 0 calc(100% - 52px),var(--ink) 0 calc(100% - 49px),#c98f5a 0); }
+  .boss { position:absolute; left:0; bottom:22px; will-change:transform; }
+  .bubble { position:absolute; left:calc(50% + 62px); bottom:190px; width:330px; padding:16px 20px; background:#fff; border:3px solid var(--ink); border-radius:20px; transform-origin:0 80%; animation:pop .3s cubic-bezier(.3,1.5,.6,1); }
+  .bubble[hidden] { display:none; }
+  .bubble::before { content:""; position:absolute; left:-12px; bottom:28px; width:19px; height:19px; background:#fff; border:solid var(--ink); border-width:0 0 3px 3px; rotate:45deg; }
+  @keyframes pop { from { transform:scale(.5); opacity:0; } }
+  .bubble p { margin:0; font-size:18px; font-weight:700; }
+  .word { margin-top:10px; padding-top:10px; border-top:2px dashed #d9ccd3; }
+  .word h2 { margin:0; font-size:30px; line-height:1.1; } .word span { color:#6d5d66; } .word div { margin-top:4px; font-weight:700; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { font:inherit; font-weight:700; color:inherit; cursor:pointer; border:0; border-radius:10px; padding:8px 14px; background:#f1edf0; }
+  button:hover { background:#e4dce1; } :focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+  .bubble .row { margin-top:12px; } .main, .bubble .row button:first-child { background:var(--ink); color:#fff; } .main:hover, .bubble .row button:first-child:hover { background:#58434e; }
+  button[aria-pressed=true] { background:var(--teal); color:#fff; }
+  .panel { display:grid; gap:14px; max-width:1100px; margin:auto; padding:18px 24px 28px; }
+  .row > strong { min-width:92px; }
+  .faces { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .faces button { padding:14px 0 10px; border-radius:16px; background:#e3efe9; overflow:hidden; } .faces button:hover { background:#d3e6dd; }
+  .faces div { width:190px; margin:0 auto 6px; }
+  @media (max-width:820px) { .bubble { left:50%; bottom:auto; top:16px; translate:-50% 0; width:calc(100% - 32px); max-width:350px; } .bubble::before { left:calc(50% - 10px); bottom:-12px; border-width:0 3px 3px 0; } .stage { height:600px; } .faces { grid-template-columns:1fr 1fr; } .faces div { width:150px; } }
+</style>
+</head>
+<body>
+<main class="stage" id="stage"><div class="boss" id="boss"></div>
+  <section class="bubble" id="bubble" aria-live="polite" hidden><p id="line"></p>
+    <div class="word" id="word" hidden><h2 lang="en">deadline</h2><span>/ˈded.laɪn/</span><div>hạn chót</div></div>
+    <div class="row" id="answers" hidden><button data-a="yes">Đã nhớ</button><button data-a="no">Chưa nhớ</button><button data-a="later">Để sau</button></div></section></main>
+<div class="panel">
+  <div class="row"><strong>Kịch bản</strong><button class="main" id="run">Sếp ghé một lượt</button></div>
+  <div class="row" id="moods"><strong>Độ khó tính</strong><button data-m="0">Hiền</button><button data-m="1">Bình thường</button><button data-m="2">Nghiêm khắc</button></div>
+  <div class="faces" id="faces"></div>
+  <div class="row" id="acts"><strong>Động tác</strong></div>
+</div>
+<script src="../ui/boss.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const KIND = { wave: "hello", celebrate: "yes", thumb: "yes", encourage: "no", doubt: "later", stern: "absent", proud: "streak", sigh: "tired" };
+const NAMES = { walk: "Đi vào", idle: "Đứng chờ", wave: "Vẫy tay", stern: "Nghiêm khắc", doubt: "Nghi ngờ", proud: "Tự hào", celebrate: "Ăn mừng", thumb: "Giơ ngón cái",
+  encourage: "Động viên", watch: "Gõ đồng hồ", coffee: "Uống cà phê", speak: "Đọc từ", sigh: "Thở dài" };
+const boss = new Boss($("boss"), { width: 330 }), mid = () => $("stage").clientWidth / 2 - 40, off = 130;
+let mood = 1, run = 0;
+
+function say(name, ask = false) {
+  $("bubble").hidden = true; void $("bubble").offsetWidth; // replay the pop
+  $("line").textContent = Boss.line(KIND[name], mood, 5); $("word").hidden = $("answers").hidden = !ask; $("bubble").hidden = false;
+}
+const hush = () => ($("bubble").hidden = true);
+async function enter(id) { hush(); boss.place(-off); return (await boss.walkTo(mid())) && id === run; }
+async function visit() {
+  const id = ++run;
+  if (!(await enter(id))) return;
+  say("wave");
+  if (!(await boss.play("wave")) || id !== run) return;
+  say("wave", true);
+  for (;;) for (const a of ["idle", "coffee", "idle", "watch"]) if (!(await boss.play(a)) || id !== run) return;
+}
+async function answer(kind) {
+  const id = ++run, act = { yes: "celebrate", no: "encourage", later: "doubt" }[kind];
+  say(act);
+  if (!(await boss.play(act, { dur: act === "celebrate" ? 2 : 3 })) || id !== run) return;
+  hush();
+  await boss.walkTo($("stage").clientWidth + off);
+  if (id === run) boss.stop();
+}
+async function demo(name) {
+  const id = ++run;
+  if (name === "walk") { if (await enter(id)) boss.loop("idle"); return; }
+  boss.place(mid());
+  if (KIND[name]) say(name); else hush();
+  if (name === "idle") return boss.loop("idle");
+  if ((await boss.play(name)) && id === run) boss.loop("idle");
+}
+for (const name of ["stern", "celebrate", "doubt", "proud"]) {
+  const b = document.createElement("button"), box = document.createElement("div");
+  b.append(box, { celebrate: "Vui vẻ" }[name] || NAMES[name]); b.onclick = () => { demo(name); scrollTo({ top: 0, behavior: "smooth" }); };
+  $("faces").append(b);
+  const small = new Boss(box, { width: 190 }); small.place((180 * 190) / 360);
+  small.loop(name === "celebrate" ? "thumb" : name);
+}
+for (const name of Boss.actions) {
+  const b = document.createElement("button");
+  b.textContent = NAMES[name]; b.dataset.act = name; b.onclick = () => demo(name);
+  $("acts").append(b);
+}
+function setMood(m) { mood = m; document.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.m === m)); }
+document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { setMood(+b.dataset.m); demo("stern"); }));
+document.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => answer(b.dataset.a)));
+$("run").onclick = visit;
+setMood(1); visit();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 // Every change is saved at once. If it is refused, the form goes back to what is stored.
 const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
+const windows = document.documentElement.dataset.os === "windows";
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 for (let m = 5 * 60; m <= 24 * 60; m += 30) {
@@ -14,11 +15,14 @@ function read() {
     new_per_day: +$("count").value,
     topics: [...document.querySelectorAll("#topics :checked")].map((n) => n.value),
     start: +$("start").value, end: +$("end").value, interval: +$("interval").value,
+    character: document.querySelector("[name=character]:checked").value,
+    boss_name: $("bossName").value.trim(), mood: +document.querySelector("[name=mood]:checked").value,
   };
 }
 
 function describe() {
   const s = read(), visits = Math.max(0, Math.floor((s.end - s.start) / s.interval));
+  document.querySelectorAll(".bossOnly").forEach((n) => (n.hidden = s.character !== "boss"));
   $("countText").textContent = `${s.new_per_day} từ`;
   $("summary").textContent = s.new_per_day < visits
     ? `Khoảng ${visits} lượt mỗi ngày, mỗi lượt một từ: tối đa ${s.new_per_day} từ mới, còn lại để ôn.`
@@ -39,11 +43,16 @@ async function load() {
     return label;
   }));
   document.querySelector(`[name=level][value="${s.level}"]`).checked = true;
+  document.querySelector(`[name=character][value="${s.character}"]`).checked = true;
+  document.querySelector(`[name=mood][value="${s.mood}"]`).checked = true;
+  $("bossName").value = s.boss_name;
   $("count").value = s.new_per_day;
   $("start").value = s.start; $("end").value = s.end; $("interval").value = s.interval;
   $("login").checked = login === "on";
   $("loginNote").hidden = login !== "blocked";
-  $("loginNote").textContent = "macOS đang chặn. Bật Catlish trong Cài đặt hệ thống, mục Cài đặt chung, Mục đăng nhập.";
+  $("loginNote").textContent = windows
+    ? "Windows đang chặn. Bật Catlish trong Settings, mục Apps, Startup."
+    : "macOS đang chặn. Bật Catlish trong Cài đặt hệ thống, mục Cài đặt chung, Mục đăng nhập.";
   describe();
 }
 
@@ -57,6 +66,9 @@ $("form").addEventListener("change", async (e) => {
   } catch (error) { say(String(error), true); await load(); return; }
   if (e.target === $("login")) await load(); else describe();
 });
+// Windows only brings voices for its own language, and another one would misread the words
+function checkVoices() { $("voiceNote").hidden = !windows || speechSynthesis.getVoices().some((v) => v.lang.startsWith("en")); }
+if (windows) { speechSynthesis.addEventListener("voiceschanged", checkVoices); setTimeout(checkVoices, 1500); }
 // The level can also change from the menu bar
 addEventListener("focus", () => { if (!document.activeElement || document.activeElement === document.body) load(); });
 load();

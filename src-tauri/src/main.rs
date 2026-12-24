@@ -1,7 +1,14 @@
-#[cfg(not(target_os = "macos"))]
-compile_error!("Catlish only supports macOS for now: the overlay is built on NSPanel.");
+// No console window next to the app on Windows
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(not(any(target_os = "macos", windows)))]
+compile_error!("Catlish only supports macOS and Windows: the overlay is made for each of them.");
+
+#[cfg_attr(target_os = "macos", path = "login/macos.rs")]
+#[cfg_attr(windows, path = "login/windows.rs")]
 mod login;
+#[cfg_attr(target_os = "macos", path = "overlay/macos.rs")]
+#[cfg_attr(windows, path = "overlay/windows.rs")]
 mod overlay;
 mod study;
 
@@ -18,10 +25,12 @@ use study::{Card, Settings, Study};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::TrayIconBuilder,
-    ActivationPolicy, AppHandle, Manager, RunEvent, State, TitleBarStyle, WebviewUrl, WebviewWindowBuilder, Wry,
+    AppHandle, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, Wry,
 };
+#[cfg(target_os = "macos")]
+use tauri::{ActivationPolicy, TitleBarStyle};
 
-/// thread::sleep stops while the Mac sleeps, so look at the clock often
+/// thread::sleep may stop while the computer sleeps, so look at the clock often
 /// instead of sleeping until the next visit.
 const CLOCK_CHECK: Duration = Duration::from_secs(20);
 
@@ -37,6 +46,7 @@ struct MenuItems {
     topic: MenuItem<Wry>,
     today: MenuItem<Wry>,
     resume: MenuItem<Wry>,
+    call: MenuItem<Wry>,
     levels: Vec<CheckMenuItem<Wry>>,
 }
 
@@ -61,11 +71,17 @@ fn visit(app: &AppHandle, asked: bool) {
     }
     let welcome = lock(&state.study).needs_welcome().unwrap_or(false);
     let card = if welcome { Some(json!({ "welcome": true })) } else { pick_card(&state, asked).map(|c| json!(c)) };
-    if let Some(card) = card {
+    if let Some(mut card) = card {
+        card["host"] = host(lock(&state.study).settings());
         *lock(&state.visit_started) = now();
         overlay::open(app, card.to_string());
         tell_home(app, true);
     }
+}
+
+/// The character the pages have to show.
+fn host(settings: &Settings) -> serde_json::Value {
+    json!({ "character": settings.character, "name": settings.host_name(), "mood": settings.mood })
 }
 
 /// There is only one cat: while it is out on the desktop, its room is empty.
@@ -94,6 +110,7 @@ fn refresh_menu(app: &AppHandle) {
         (study.today(now), study.paused_until(now), study.settings().clone())
     };
     let menu = &state.menu;
+    let _ = menu.call.set_text(format!("Gọi {} ngay", settings.host_name()));
     let _ = menu.topic.set_text(format!("Chủ đề hôm nay: {}", settings.topic_of(now.date()).1));
     let paused = paused.unwrap_or(None);
     let _ = menu.resume.set_enabled(paused.is_some());
@@ -129,7 +146,7 @@ fn pause(app: &AppHandle, until: Option<NaiveDateTime>) {
 }
 
 fn open_settings(app: &AppHandle) {
-    open_window(app, "settings", "Cài đặt Catlish", (460.0, 680.0), false);
+    open_window(app, "settings", "Cài đặt Catlish", (460.0, 790.0), false);
 }
 
 /// What the user gets from opening the app itself: the cat's room.
@@ -138,21 +155,41 @@ fn open_home(app: &AppHandle) {
 }
 
 /// Show `<name>.html` in an ordinary window, or bring the open one forward.
-/// `bare` lets the page run up behind the title bar.
-fn open_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, f64), bare: bool) {
+/// `bare` lets the page run up behind the title bar on a Mac.
+fn open_window(app: &AppHandle, name: &'static str, title: &'static str, size: (f64, f64), bare: bool) {
+    #[cfg(target_os = "macos")]
+    show_window(app, name, title, size, bare);
+    // WebView2 deadlocks when a window is made from inside a command or a menu event
+    #[cfg(windows)]
+    {
+        let app = app.clone();
+        thread::spawn(move || show_window(&app, name, title, size, bare));
+    }
+}
+
+fn show_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, f64), bare: bool) {
+    // A small laptop screen may be lower than the window; the page scrolls then
+    let room = app.primary_monitor().ok().flatten().map(|m| m.work_area().size.height as f64 / m.scale_factor() - 40.0);
     let window = match app.get_webview_window(name) {
         Some(window) => Ok(window),
-        None => WebviewWindowBuilder::new(app, name, WebviewUrl::App(format!("{name}.html").into()))
-            .title(title)
-            .title_bar_style(if bare { TitleBarStyle::Overlay } else { TitleBarStyle::Visible })
-            .hidden_title(bare)
-            .inner_size(width, height)
-            .resizable(false)
-            .maximizable(false)
-            .build(),
+        None => {
+            let window = WebviewWindowBuilder::new(app, name, WebviewUrl::App(format!("{name}.html").into()))
+                .title(title)
+                .inner_size(width, room.map_or(height, |room| height.min(room)))
+                .resizable(false)
+                .maximizable(false);
+            #[cfg(target_os = "macos")]
+            let window = window
+                .title_bar_style(if bare { TitleBarStyle::Overlay } else { TitleBarStyle::Visible })
+                .hidden_title(bare);
+            #[cfg(windows)]
+            let _ = bare;
+            window.build()
+        }
     };
     match window {
         Ok(window) => {
+            let _ = window.unminimize();
             let _ = window.show();
             let _ = window.set_focus();
         }
@@ -174,6 +211,9 @@ fn get_settings(state: State<App>) -> serde_json::Value {
 fn save_settings(app: AppHandle, state: State<App>, settings: Settings) -> Result<(), String> {
     let saved = lock(&state.study).save_settings(settings);
     refresh_menu(&app);
+    if let Some(home) = app.get_webview_window("home") {
+        let _ = home.eval("window.refresh && refresh()");
+    }
     saved
 }
 
@@ -187,7 +227,7 @@ fn get_home(app: AppHandle, state: State<App>) -> Result<serde_json::Value, Stri
     let study = lock(&state.study);
     let overview = study.overview(now()).map_err(|error| error.to_string())?;
     let words = study.flashcards(now()).map_err(|error| error.to_string())?;
-    Ok(json!({ "overview": overview, "words": words, "catAway": overlay::is_open(&app) }))
+    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": overlay::is_open(&app) }))
 }
 
 #[tauri::command]
@@ -302,6 +342,7 @@ fn keep_timetable(app: AppHandle) {
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(target_os = "macos")]
     app.set_activation_policy(ActivationPolicy::Accessory);
 
     let folder = app.path().app_data_dir()?;
@@ -310,14 +351,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let topic = MenuItem::with_id(app, "topic", "", false, None::<&str>)?;
     let today = MenuItem::with_id(app, "today", "", false, None::<&str>)?;
-    let call = MenuItem::with_id(app, "call", "Gọi mèo ngay", true, None::<&str>)?;
+    let call = MenuItem::with_id(app, "call", "", true, None::<&str>)?;
     let home = MenuItem::with_id(app, "home", "Mở Catlish", true, None::<&str>)?;
     let b1 = CheckMenuItem::with_id(app, "B1", "Từ mới cấp B1", true, false, None::<&str>)?;
     let b2 = CheckMenuItem::with_id(app, "B2", "Từ mới cấp B2", true, false, None::<&str>)?;
     let c1 = CheckMenuItem::with_id(app, "C1", "Từ mới cấp C1", true, false, None::<&str>)?;
     let c2 = CheckMenuItem::with_id(app, "C2", "Từ mới cấp C2", true, false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Thoát Catlish", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Cài đặt…", true, Some("Cmd+,"))?;
+    let settings = MenuItem::with_id(app, "settings", "Cài đặt…", true, if cfg!(target_os = "macos") { Some("Cmd+,") } else { None })?;
     let resume = MenuItem::with_id(app, "resume", "Tiếp tục ngay", false, None::<&str>)?;
     let line = || PredefinedMenuItem::separator(app);
     let pause_menu = Submenu::with_items(
@@ -335,8 +376,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         app,
         &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &b1, &b2, &c1, &c2, &line()?, &settings, &quit],
     )?;
-    TrayIconBuilder::new()
-        .icon_templated(tauri::include_image!("icons/tray.png"))
+    // The menu bar tints a plain shape; the taskbar may be light or dark, so it gets the coloured icon
+    #[cfg(target_os = "macos")]
+    let tray = TrayIconBuilder::new().icon_templated(tauri::include_image!("icons/tray.png"));
+    #[cfg(windows)]
+    let tray = TrayIconBuilder::new().icon(tauri::include_image!("icons/tray-windows.png"));
+    tray
         .tooltip("Catlish")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -360,12 +405,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         study: Mutex::new(study),
         current: Mutex::new(None),
         visit_started: Mutex::new(now()),
-        menu: MenuItems { topic, today, resume, levels: vec![b1, b2, c1, c2] },
+        menu: MenuItems { topic, today, resume, call, levels: vec![b1, b2, c1, c2] },
     });
     refresh_menu(app.handle());
 
-    // Starting along with the Mac should stay quiet
-    if !(login::status() == "on" && login::mac_just_started()) {
+    // Starting along with the computer should stay quiet
+    if !login::started_by_system() {
         open_home(app.handle());
     }
     let handle = app.handle().clone();
@@ -374,9 +419,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
-    tauri::Builder::default()
-        // Starting up must not take the keyboard away from the current app
-        .activate_ignoring_other_apps(false)
+    let builder = tauri::Builder::default();
+    // Starting up must not take the keyboard away from the current app
+    #[cfg(target_os = "macos")]
+    let builder = builder.activate_ignoring_other_apps(false);
+    // Windows starts a second copy when the app is opened again; hand over to the first
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| open_home(app)));
+    builder
         .invoke_handler(tauri::generate_handler![
             card_area,
             answered,
@@ -398,11 +448,12 @@ fn main() {
         .setup(setup)
         .build(tauri::generate_context!())
         .expect("failed to start Catlish")
-        .run(|app, event| match event {
+        .run(|_app, event| match event {
             // Closing a window must not quit the app; only an explicit exit (with a code) does
             RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
             // Opened again from Finder or Spotlight while already running
-            RunEvent::Reopen { .. } => open_home(app),
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => open_home(_app),
             _ => {}
         });
 }

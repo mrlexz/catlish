@@ -308,5 +308,7 @@
   }
 
   Cat.actions = Object.keys(ACTIONS);
+  // What a lesson plays while waiting, when nobody answers, and after each answer
+  Cat.lesson = { fidgets: ["whiskers", "lick", "tilt", "yawn"], tired: "sleep", yes: ["celebrate"], no: ["encourage"], later: [] };
   window.Cat = Cat;
 })();

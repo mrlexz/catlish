@@ -2,7 +2,30 @@ const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 const PER_SESSION = 20, DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
-const cat = new Cat($("cat"), { width: 172 });
+let cat = null, host = { character: "cat", name: "mèo", mood: 1 };
+const isBoss = () => host.character === "boss";
+const Name = () => host.name[0].toUpperCase() + host.name.slice(1);
+/** Put the chosen character in the window. */
+function cast(next) {
+  if (cat && JSON.stringify(next) === JSON.stringify(host)) return;
+  const first = !cat;
+  if (cat) cat.stop();
+  host = next;
+  cat = isBoss() ? new Boss($("cat"), { width: 224 }) : new Cat($("cat"), { width: 172 });
+  cat.place(170);
+  document.documentElement.dataset.host = host.character;
+  document.querySelectorAll("[data-who]").forEach((n) => (n.textContent = n.closest("#away") ? Name() : host.name));
+  $("says").hidden = true;
+  time = ""; light(!first);
+  if (!first) react("wave");
+}
+let quiet = 0;
+/** The boss comments; the cat has nothing to add. */
+function speak(kind, n) {
+  if (!isBoss() || away) return;
+  $("says").textContent = Boss.line(kind, host.mood, n); $("says").hidden = false;
+  clearTimeout(quiet); quiet = setTimeout(() => ($("says").hidden = true), 5000);
+}
 let info = null, words = [], away = false, time = "";
 let queue = [], card = null, deck = null, total = 0, done = 0, missed = new Set(), flipped = false;
 
@@ -16,21 +39,22 @@ function go(id) {
 }
 
 /* The room */
-function light() {
+function light(still) {
   const now = window.CATLISH_HOUR ?? new Date().getHours(), next = Room.timeOfDay(now);
-  if (next === time) return;
-  const first = !time;
+  if (next === time) { if (isBoss()) $("shutters").innerHTML = Room.front(time, host); return; } // keep the wall clock right
+  const first = !time && !still;
   time = document.documentElement.dataset.time = next;
-  $("view").innerHTML = Room.view(time); $("shutters").innerHTML = Room.front(time);
+  $("view").innerHTML = Room.view(time); $("shutters").innerHTML = Room.front(time, host);
   if (!first) $("shutters").querySelectorAll(".shutter").forEach((n) => (n.style.animation = "none"));
 }
-function idle() { if (!away && document.hasFocus()) cat.loop("idle"); else cat.stop(); }
-async function react(name) { if (!away && (await cat.play(name))) idle(); }
+function idle() { if (!cat) return; if (!away && document.hasFocus()) cat.loop("idle"); else cat.stop(); }
+async function react(name) { if (cat && !away && (await cat.play(name))) idle(); }
 // Called by the app when the cat goes out to the desktop and when it returns
 window.catAway = async (value) => {
   if (value === away) return;
   away = value;
   $("cat").hidden = away; $("away").hidden = !away;
+  if (away) $("says").hidden = true;
   if (away) cat.stop(); else react("wave");
   if (!away) await refresh();
 };
@@ -44,6 +68,7 @@ function button(parent, html, onclick) {
 }
 async function refresh() {
   const data = await invoke("get_home");
+  cast(data.host);
   info = data.overview; words = data.words;
   window.catAway(data.catAway);
   if (screen() && !["home", "welcome"].includes(screen())) return;
@@ -53,7 +78,7 @@ async function refresh() {
   const did = info.new_today + info.reviews_today
     ? `Bạn đã học ${info.new_today} từ mới và ôn ${info.reviews_today} lượt.`
     : "Bạn chưa học từ nào hôm nay.";
-  $("today").textContent = `Hôm nay mèo dạy chủ đề ${info.topic.toLowerCase()}, cấp ${info.level}. ${did}`;
+  $("today").textContent = `Hôm nay ${host.name} dạy chủ đề ${info.topic.toLowerCase()}, cấp ${info.level}. ${did}`;
   const n = due().length, hard = words.filter((w) => w.hard);
   $("review").textContent = n ? `Ôn ${n} từ đến hạn` : "Lật lại từ đã học";
   $("review").hidden = !words.length;
@@ -86,6 +111,18 @@ async function refresh() {
   }
   $("shelf").style.setProperty("--items", $("shelf").children.length);
   go("home");
+}
+
+/** On opening: the boss looks at the last seven days first. */
+function greet() {
+  if (!isBoss() || info.needs_welcome) return react("wave");
+  let run = 0;
+  const past = [...info.week].reverse();
+  if (!past[0]) past.shift(); // today may still come
+  while (past[run]) run++;
+  if (run >= 3) { react("proud"); speak("streak", run >= 6 ? `Hơn ${run}` : run); }
+  else if (words.length && !info.week.some(Boolean)) { react("stern"); speak("absent"); }
+  else { react("wave"); speak("home"); }
 }
 
 /* Review session */
@@ -140,12 +177,12 @@ async function answer(remembered) {
   const item = queue.shift();
   if (remembered) done++;
   else { missed.add(w); queue.push(item); } // comes back until remembered
-  react(remembered ? "celebrate" : "encourage");
+  react(remembered ? "celebrate" : "encourage"); speak(remembered ? "yes" : "forgot");
   if (queue.length) return show();
   go("done");
   await refresh();
   finish("Xong lượt này!", missed.size
-    ? `Bạn nhớ ngay ${total - missed.size} trên ${total} từ. Mèo sẽ nhắc lại ${missed.size} từ còn quên.`
+    ? `Bạn nhớ ngay ${total - missed.size} trên ${total} từ. ${Name()} sẽ nhắc lại ${missed.size} từ còn quên.`
     : `Bạn nhớ ngay cả ${total} từ.`,
     due().length ? `Ôn tiếp ${due().length} từ đến hạn` : "Ôn thêm lượt nữa", review);
 }
@@ -191,13 +228,11 @@ addEventListener("keydown", (e) => {
   if (act) { e.preventDefault(); act(); }
 });
 // Keep the cat still, and the CPU idle, while the window is in the background
-addEventListener("blur", () => cat.stop());
+addEventListener("blur", () => cat?.stop());
 addEventListener("focus", () => { light(); idle(); refresh(); });
 
 // The other scripts of this page have to be loaded first
 addEventListener("DOMContentLoaded", async () => {
-  light();
-  cat.place(170);
   await refresh();
-  setTimeout(() => react("wave"), 900);
+  setTimeout(greet, 900);
 });

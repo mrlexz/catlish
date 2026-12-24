@@ -6,6 +6,8 @@
  *
  * A card with welcome: true asks for a level first; onLevel then returns the first word.
  *
+ * host: { character: "cat" | "boss", name, mood } says who comes in; the boss also talks.
+ *
  * hooks: onCard(rect | null) when the card appears, resizes or goes away,
  *        onAnswer("yes" | "no" | "later") as soon as a button is pressed,
  *        onLevel(level) returns a promise of the first card,
@@ -13,8 +15,9 @@
  */
 (function () {
   const WAIT_MS = 20000, POP_MS = 350;
-  const FIDGETS = ["whiskers", "lick", "tilt", "yawn"];
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const CARD = `
+    <p class="says"><b></b><span></span></p>
     <div class="hello"><h1>Chào bạn!</h1><p>Bạn muốn học từ mới ở cấp nào?</p>
       <div class="levels">
         <button data-l="B1"><strong>B1</strong><span lang="en">client, honest</span></button>
@@ -22,7 +25,7 @@
         <button data-l="C1"><strong>C1</strong><span lang="en">heritage, eager</span></button>
         <button data-l="C2"><strong>C2</strong><span lang="en">meticulous, wistful</span></button>
       </div>
-      <p class="col">Bạn đổi lại được trên menu bar.</p></div>
+      <p class="col">Bạn đổi lại được trong Cài đặt.</p></div>
     <div class="word"><h1 data-f="w" lang="en"></h1><span class="level" data-f="level"></span><span class="level again">Ôn lại</span>
       <button class="say" aria-label="Nghe phát âm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></div>
     <div class="ipa" data-f="ipa"></div><p class="mean" data-f="mean"></p>
@@ -31,16 +34,18 @@
     <div class="answers grade"><button class="yes" data-a="yes">Đã nhớ</button><button data-a="no">Chưa nhớ</button><button data-a="later">Để sau</button></div>`;
 
   class Lesson {
-    constructor(stage, { width = 280, onCard = () => {}, onAnswer = () => {}, onLevel = async () => null, onDone = () => {} } = {}) {
+    constructor(stage, { width = 280, host = {}, onCard = () => {}, onAnswer = () => {}, onLevel = async () => null, onDone = () => {} } = {}) {
       this.stage = stage; this.onCard = onCard; this.onAnswer = onAnswer; this.onLevel = onLevel; this.onDone = onDone; this.run = 0;
       stage.classList.add("lesson");
+      this.host = host; this.Puppet = host.character === "boss" ? Boss : Cat;
+      stage.classList.toggle("boss", this.Puppet !== Cat);
       const catEl = Object.assign(document.createElement("div"), { className: "cat" });
       this.card = Object.assign(document.createElement("section"), { className: "card", hidden: true, innerHTML: CARD });
       this.card.setAttribute("aria-live", "polite");
       stage.append(catEl, this.card);
-      this.cat = new Cat(catEl, { width });
+      this.cat = new this.Puppet(catEl, { width });
       this.setWidth(width);
-      this.card.querySelector(".say").onclick = () => this.say();
+      this.card.querySelector(".say").onclick = () => this.pronounce();
       this.card.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => this.answer(b.dataset.a)));
       this.card.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => this.chooseLevel(b.dataset.l)));
       this.card.querySelector("[data-reveal]").onclick = () => this.reveal();
@@ -49,9 +54,19 @@
     get outside() { return this.cat.width * 0.6; }
     setWidth(w) { this.cat.setWidth(w); this.stage.style.setProperty("--gap", w * 0.36 + "px"); }
 
+    /** A line above the card, or on its own. Only the boss has any. */
+    say(kind, alone = false) {
+      if (!this.Puppet.line) return;
+      const box = this.card.querySelector(".says");
+      box.firstChild.textContent = this.host.name; box.lastChild.textContent = this.Puppet.line(kind, this.host.mood);
+      this.card.classList.toggle("alone", alone);
+      if (alone) this.card.hidden = false;
+    }
     showCard(word) {
       this.word = word;
+      this.say(word.welcome ? "welcome" : word.review ? "review" : "hello");
       this.card.querySelectorAll("[data-f]").forEach((n) => (n.textContent = word[n.dataset.f] || ""));
+      this.card.querySelector("h1[data-f]").classList.toggle("long", (word.w || "").length > 13);
       this.card.classList.toggle("welcome", !!word.welcome);
       this.card.classList.toggle("review", !!word.review);
       this.card.classList.toggle("recall", !!word.review);
@@ -65,7 +80,7 @@
       this.card.classList.remove("recall");
       this.reportCard();
     }
-    hideCard() { if (this.card.hidden) return; this.card.hidden = true; speechSynthesis.cancel(); this.onCard(null); }
+    hideCard() { if (this.card.hidden) return; this.card.hidden = true; this.card.classList.remove("alone"); speechSynthesis.cancel(); this.onCard(null); }
 
     // Every step stops quietly when a newer command has taken over
     async step(id, promise) { return (await promise) && id === this.run; }
@@ -85,11 +100,11 @@
       for (;;) {
         if (!(await this.step(id, this.cat.play("idle", { dur: 1.4 + Math.random() * 1.6 })))) return;
         if (performance.now() > this.waitUntil) {
-          if (await this.step(id, this.cat.play("sleep"))) this.leave(id, "timeout");
+          if (this.Puppet.line) { this.hideCard(); this.say("tired", true); }
+          if (await this.step(id, this.cat.play(this.Puppet.lesson.tired))) this.leave(id, "timeout");
           return;
         }
-        const pool = FIDGETS.filter((f) => f !== last);
-        last = pool[Math.floor(Math.random() * pool.length)];
+        last = pick(this.Puppet.lesson.fidgets.filter((f) => f !== last));
         if (!(await this.step(id, this.cat.play(last)))) return;
       }
     }
@@ -104,7 +119,11 @@
       this.onAnswer(kind);
       const id = ++this.run;
       this.hideCard();
-      if (kind !== "later" && !(await this.step(id, this.cat.play(kind === "yes" ? "celebrate" : "encourage")))) return;
+      const act = pick(this.Puppet.lesson[kind]);
+      if (act) {
+        this.say(kind === "no" && this.word.review ? "forgot" : kind, true);
+        if (!(await this.step(id, this.cat.play(act, this.Puppet.line && { dur: 2.6 })))) return;
+      }
       this.leave(id, kind);
     }
     async chooseLevel(level) {
@@ -117,7 +136,7 @@
       this.waitUntil = performance.now() + WAIT_MS;
       this.wait(id);
     }
-    async say() {
+    async pronounce() {
       const id = ++this.run;
       this.waitUntil = performance.now() + WAIT_MS;
       const u = new SpeechSynthesisUtterance(this.word.w);

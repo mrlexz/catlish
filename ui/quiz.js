@@ -80,9 +80,9 @@ async function settle(ok) {
   if (screen() !== "quiz") return; // left while saving
   if (ok) right++; else wrong.push(q);
   asked++;
-  react(ok ? "celebrate" : "encourage");
+  react(ok ? "celebrate" : "encourage"); speak(ok ? "yes" : "forgot");
   $("quiz").classList.add("answered");
-  $("verdict").textContent = ok ? "Đúng rồi!" : "Chưa đúng, mèo sẽ nhắc lại từ này.";
+  $("verdict").textContent = ok ? "Đúng rồi!" : `Chưa đúng, ${host.name} sẽ nhắc lại từ này.`;
   $("task").textContent = ""; $("prompt").textContent = ""; $("hear").hidden = true;
   $("solution").hidden = false;
   $("solWord").textContent = q.w; $("solIpa").textContent = q.ipa; $("solMean").textContent = q.mean;
