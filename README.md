@@ -2,7 +2,9 @@
 
 Anh Hồ dạy từ vựng tiếng Anh trên màn hình máy tính, cho Mac và Windows. Vài lần mỗi ngày, anh đi vào từ mép trái màn hình, vẫy tay chào rồi đưa ra một từ. Bạn trả lời "Đã nhớ" hoặc "Chưa nhớ", anh đi tiếp và bạn quay lại công việc. Thích mèo hơn thì đổi sang mèo trong Cài đặt.
 
-![Phòng mèo: các nút ôn tập, những ngày đã học và kệ chủ đề](docs/home.png)
+**[Tải Catlish cho Mac hoặc Windows](https://github.com/mrlexz/catlish/releases/latest)**
+
+![Phòng Anh Hồ: các nút ôn tập, những ngày đã học và kệ chủ đề](docs/home.png)
 
 ## Tính năng
 
@@ -12,7 +14,7 @@ Anh Hồ dạy từ vựng tiếng Anh trên màn hình máy tính, cho Mac và 
 - **Thống kê:** chuỗi ngày học, biểu đồ 30 ngày, mức độ nhớ và những từ hay quên.
 - **Từ của bạn:** nhập từ file CSV.
 - **Chọn người dạy:** Anh Hồ (mặc định) hoặc mèo. Anh Hồ có ba mức khó tính, đổi tên được và biết nhận xét khi bạn nhớ, quên hay bấm "Để sau".
-- **Dùng chung trong công ty** (tùy chọn): đăng nhập bằng mã qua email để đồng bộ tiến độ giữa các máy, nhận bộ từ của công ty và tham gia bảng xếp hạng. Xem [cách cài DB chung](supabase/README.md).
+- **Dùng chung trong công ty** (không bắt buộc): học tiếp trên máy khác, bộ từ của công ty và bảng xếp hạng tuần. Xem [bên dưới](#dùng-chung-trong-công-ty).
 - **Tùy chỉnh** cấp độ, chủ đề, số từ mới mỗi ngày, giờ ghé, tạm dừng và tự mở khi bật máy.
 
 ![Trang thống kê](docs/stats.png)
@@ -38,6 +40,38 @@ Cần Windows 10 hoặc 11 bản 64-bit.
 
 Catlish nằm trên thanh menu của Mac hoặc khay hệ thống của Windows, không hiện ở Dock hay thanh taskbar khi đã đóng cửa sổ. Đóng cửa sổ thì Anh Hồ vẫn ghé theo giờ; muốn tắt hẳn, chọn "Thoát Catlish" ở biểu tượng Catlish ở đó.
 
+## Dùng chung trong công ty
+
+Phần này không bắt buộc. Không đăng nhập thì app vẫn dạy và nhắc ôn như bình thường.
+
+### Đăng nhập
+
+1. Nhờ người quản lý thêm email của bạn. Email cá nhân cũng được.
+2. Mở Cài đặt, nhập email ở mục "Tài khoản công ty" rồi bấm "Gửi mã".
+3. Nhập mã trong email. Không thấy thì xem thư rác.
+4. Đặt tên hiển thị, và bật "Tham gia bảng xếp hạng" nếu muốn.
+
+App đồng bộ 5 phút một lần. Mất mạng vẫn học được, có mạng lại thì app gửi lên sau. Cài đặt và "Từ của bạn" chỉ nằm trên từng máy.
+
+### Bảng xếp hạng
+
+Xếp theo số từ trả lời đúng từ thứ Hai. Chỉ người đã chọn tham gia mới có tên trong bảng.
+
+![Bảng xếp hạng tuần, với dữ liệu mẫu](docs/board.png)
+
+### Dành cho người quản lý
+
+Mục "Quản lý" ở màn hình chính chỉ hiện với người có quyền. Ở đó bạn có thể:
+
+- thêm người bằng cách dán một hoặc nhiều email
+- xóa người; họ bị khóa ngay, còn kết quả học được giữ phòng khi thêm lại
+- cho người khác cùng quản lý, sau khi họ đã đăng nhập một lần
+- sửa bộ từ của công ty bằng file CSV; app của mọi người đổi theo sau vài phút
+
+![Trang quản lý người dùng, với dữ liệu mẫu](docs/people.png)
+
+Muốn tự dựng DB cho công ty khác, xem [hướng dẫn cài DB chung](supabase/README.md).
+
 ## Nhập từ của bạn
 
 Tạo bảng trong Excel, Numbers hoặc Google Sheets rồi lưu thành CSV (trong Excel, chọn "CSV UTF-8"). Chỉ bắt buộc có từ và nghĩa.
@@ -52,7 +86,9 @@ Trong app, bấm cuốn sổ "Từ của bạn" trên kệ và chọn file. Bạ
 
 ## Dữ liệu của bạn
 
-Tiến độ học lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). Nếu không đăng nhập, app không gửi dữ liệu đi đâu. Khi đăng nhập tài khoản công ty, app gửi lên DB chung các từ bạn đã học, câu trả lời đúng hay sai và giờ trả lời.
+Tiến độ học lưu trên máy, trong `~/Library/Application Support/com.catlish.desktop/` (Mac) hoặc `%APPDATA%\com.catlish.desktop\` (Windows). Nếu không đăng nhập, app không gửi dữ liệu đi đâu.
+
+Khi đăng nhập, app gửi lên DB chung các từ bạn đã học, câu trả lời đúng hay sai và giờ trả lời. Đồng nghiệp chỉ thấy tên, số từ và chuỗi ngày học của bạn, nếu bạn tham gia bảng xếp hạng. Người quản lý trong app thấy thêm email và bạn đã đăng nhập hay chưa, không thấy kết quả học. Người quản trị DB đọc được toàn bộ dữ liệu trên đó.
 
 ## Dành cho người phát triển
 
@@ -70,6 +106,18 @@ Chạy test:
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+Test DB chung trên một Postgres tạm (cần Postgres 17, không cần Supabase):
+
+```bash
+supabase/tests/run.sh
+```
+
+```bash
+supabase/tests/run-app.sh
+```
+
+Mỗi lần push, GitHub Actions build bản Windows rồi cài và dùng thử trên một máy ảo Windows.
+
 | Thư mục | Nội dung |
 |---|---|
 | `src-tauri/src/study.rs`, `study/` | Chọn từ, lịch ôn, quiz, thống kê, nhập CSV |
@@ -78,6 +126,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 | `ui/` | Giao diện; mèo được vẽ và chuyển động trong `cat.js`, sếp trong `boss.js` |
 | `.github/` | Build và thử bản Windows trên GitHub Actions |
 | `src-tauri/src/cloud.rs`, `supabase/` | Đăng nhập, đồng bộ và DB chung |
+| `docs/` | Ảnh trong trang này |
 | `preview/` | Trang xem thử các động tác của mèo và sếp trong trình duyệt |
 
 ## Nguồn từ vựng
