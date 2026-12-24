@@ -7,10 +7,12 @@ let info = null, words = [], away = false, time = "";
 let queue = [], card = null, deck = null, total = 0, done = 0, missed = new Set(), flipped = false;
 
 const due = () => words.filter((w) => w.due);
-const screen = () => ["welcome", "home", "session", "done"].find((id) => !$(id).hidden);
+const SCREENS = ["welcome", "home", "session", "quiz", "done", "stats", "own"];
+const screen = () => SCREENS.find((id) => !$(id).hidden);
 function go(id) {
-  for (const s of ["welcome", "home", "session", "done"]) $(s).hidden = s !== id;
+  for (const s of SCREENS) $(s).hidden = s !== id;
   if (id !== "session") card = null;
+  if (id !== "quiz") question = null;
 }
 
 /* The room */
@@ -30,7 +32,7 @@ window.catAway = async (value) => {
   away = value;
   $("cat").hidden = away; $("away").hidden = !away;
   if (away) cat.stop(); else react("wave");
-  if (!away && screen() !== "session") await refresh();
+  if (!away) await refresh();
 };
 
 /* Home */
@@ -44,7 +46,7 @@ async function refresh() {
   const data = await invoke("get_home");
   info = data.overview; words = data.words;
   window.catAway(data.catAway);
-  if (screen() === "session" || screen() === "done") return;
+  if (screen() && !["home", "welcome"].includes(screen())) return;
   if (info.needs_welcome) return go("welcome");
   const h = window.CATLISH_HOUR ?? new Date().getHours();
   $("greeting").textContent = h < 5 || h >= 18 ? "Chào buổi tối" : h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : "Chào buổi chiều";
@@ -56,7 +58,11 @@ async function refresh() {
   $("review").textContent = n ? `Ôn ${n} từ đến hạn` : "Lật lại từ đã học";
   $("review").hidden = !words.length;
   $("call").className = words.length ? "" : "primary";
-  $("call").textContent = words.length ? "Gọi mèo dạy từ mới" : "Học từ đầu tiên";
+  $("call").textContent = words.length ? "Học từ mới" : "Học từ đầu tiên";
+  $("quizStart").hidden = !words.length;
+  $("quizStart").disabled = words.length < QUIZ_FROM;
+  $("quizStart").title = words.length < QUIZ_FROM ? `Cần học ít nhất ${QUIZ_FROM} từ để làm quiz` : "Tối đa 10 câu về các từ đã học";
+  $("statsOpen").hidden = !words.length;
   $("hard").hidden = !hard.length;
   $("hard").textContent = `Ôn ${hard.length} từ hay quên`;
   const today = new Date().getDay();
@@ -72,8 +78,13 @@ async function refresh() {
       () => start(() => words.filter((w) => w.topic === t.name)));
     b.querySelector(".name").textContent = t.name;
     b.disabled = !words.some((w) => w.topic === t.name);
+    if (t.id === "own") { b.onclick = openOwn; b.disabled = false; b.title = "Xem và thêm từ của bạn"; continue; }
     b.title = b.disabled ? "Chưa học từ nào thuộc chủ đề này" : `Ôn chủ đề ${t.name.toLowerCase()}`;
   }
+  if (!info.topics.some((t) => t.id === "own")) {
+    button($("shelf"), `${Room.OBJECTS.own}<span class="name">Từ của bạn</span><u>Thêm từ</u>`, openOwn).title = "Thêm từ của bạn bằng file CSV";
+  }
+  $("shelf").style.setProperty("--items", $("shelf").children.length);
   go("home");
 }
 
@@ -103,7 +114,7 @@ function show() {
   const inner = document.querySelector(".inner");
   inner.style.transition = "none";
   $("flip").classList.remove("flipped"); $("session").classList.remove("answering");
-  $("level").textContent = card.level; $("topicName").textContent = card.topic;
+  $("level").textContent = card.level; $("level").hidden = !card.level; $("topicName").textContent = card.topic;
   $("word").textContent = card.w; $("ipa").textContent = card.ipa;
   $("mean").textContent = card.mean; $("ex").textContent = card.ex; $("col").textContent = card.col;
   document.querySelector(".back").setAttribute("aria-hidden", "true");
@@ -133,18 +144,30 @@ async function answer(remembered) {
   if (queue.length) return show();
   go("done");
   await refresh();
-  $("result").textContent = missed.size
+  finish("Xong lượt này!", missed.size
     ? `Bạn nhớ ngay ${total - missed.size} trên ${total} từ. Mèo sẽ nhắc lại ${missed.size} từ còn quên.`
-    : `Bạn nhớ ngay cả ${total} từ.`;
-  $("again").textContent = due().length ? `Ôn tiếp ${due().length} từ đến hạn` : "Ôn thêm lượt nữa";
+    : `Bạn nhớ ngay cả ${total} từ.`,
+    due().length ? `Ôn tiếp ${due().length} từ đến hạn` : "Ôn thêm lượt nữa", review);
 }
-function say() {
-  if (!card) return;
-  const u = new SpeechSynthesisUtterance(card.w);
+/** The closing screen of a review or a quiz. */
+function finish(title, result, again, repeat, list = []) {
+  $("doneTitle").textContent = title; $("result").textContent = result;
+  $("missedList").hidden = !list.length;
+  $("missedList").replaceChildren(...list.map((w) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<strong lang="en"></strong><span></span>`;
+    li.firstChild.textContent = w.w; li.lastChild.textContent = w.mean;
+    return li;
+  }));
+  $("again").textContent = again; $("again").onclick = repeat;
+}
+const review = () => start(due().length ? due : () => [...words]);
+function pronounce(text) {
+  const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US"; u.rate = 0.85;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
-  react("speak");
 }
+function say() { if (card) { pronounce(card.w); react("speak"); } }
 function home() { speechSynthesis.cancel(); go("home"); return refresh(); }
 
 document.querySelectorAll("[data-level]").forEach((b) => (b.onclick = async () => {
@@ -156,10 +179,9 @@ document.querySelectorAll("[data-level]").forEach((b) => (b.onclick = async () =
   } catch (error) { $("status").textContent = String(error); }
 }));
 $("settings").onclick = () => invoke("show_settings");
-$("review").onclick = () => start(due().length ? due : () => [...words]);
+$("review").onclick = review;
 $("hard").onclick = () => start(() => words.filter((w) => w.hard));
 $("call").onclick = () => invoke("call_cat");
-$("again").onclick = () => start(due().length ? due : () => [...words]);
 $("back").onclick = home; $("leave").onclick = home;
 $("flip").onclick = flip; $("show").onclick = flip; $("say").onclick = say;
 $("yes").onclick = () => answer(true); $("no").onclick = () => answer(false);
@@ -172,9 +194,10 @@ addEventListener("keydown", (e) => {
 addEventListener("blur", () => cat.stop());
 addEventListener("focus", () => { light(); idle(); refresh(); });
 
-(async () => {
+// The other scripts of this page have to be loaded first
+addEventListener("DOMContentLoaded", async () => {
   light();
   cat.place(170);
   await refresh();
   setTimeout(() => react("wave"), 900);
-})();
+});

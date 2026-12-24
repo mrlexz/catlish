@@ -29,9 +29,9 @@
     <button class="gear" id="settings" aria-label="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <h1 id="greeting"></h1>
     <p class="lead" id="today"></p>
-    <div class="buttons"><button class="primary" id="review"></button><button id="call">Gọi mèo dạy từ mới</button></div>
+    <div class="buttons"><button class="primary" id="review"></button><button id="quizStart">Làm quiz</button><button id="call">Học từ mới</button></div>
     <button class="text" id="hard" hidden></button>
-    <ol class="week" id="week" aria-label="Những ngày đã học trong 7 ngày qua"></ol>
+    <div class="days7"><ol class="week" id="week" aria-label="Những ngày đã học trong 7 ngày qua"></ol><button class="text" id="statsOpen">Xem thống kê</button></div>
     <div class="shelf" id="shelf" role="group" aria-label="Ôn theo chủ đề"></div>
   </section>
 
@@ -52,14 +52,66 @@
   </section>
 
   <section id="done" hidden>
-    <h1>Xong lượt này!</h1>
+    <h1 id="doneTitle"></h1>
     <p class="lead" id="result"></p>
+    <ul class="list" id="missedList"></ul>
     <div class="buttons"><button class="primary" id="again"></button><button id="back">Về phòng mèo</button></div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="top"><button class="text" id="quizLeave">Dừng quiz</button><div class="bar"><i id="quizBar"></i></div><span id="quizCount"></span></div>
+    <div class="paper ask">
+      <p class="muted" id="task"></p>
+      <button id="hear" aria-label="Nghe lại" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <h3 id="prompt"></h3>
+      <div id="solution" hidden><h3><span id="solWord" lang="en"></span> <span class="muted" id="solIpa"></span></h3><p id="solMean"></p></div>
+      <p id="sentence" lang="en"></p>
+    </div>
+    <div class="options" id="options"></div>
+    <form id="typing" hidden><input id="typed" type="text" lang="en" aria-label="Từ của bạn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60"><button class="primary">Trả lời</button></form>
+    <div class="verdict"><strong id="verdict" role="status"></strong><button class="text" id="skip">Không biết</button><button class="primary" id="next">Câu tiếp</button></div>
+  </section>
+
+  <section id="stats" hidden>
+    <button class="text" id="statsBack">Về phòng mèo</button>
+    <h1 class="small" id="met"></h1>
+    <p class="lead" id="facts"></p>
+    <div class="paper">
+      <div class="head"><h4>30 ngày qua</h4><p class="legend" id="legend"><i class="new"></i>Từ mới<i class="reviews"></i>Lượt ôn</p><p id="dayInfo"></p></div>
+      <div class="chart"><div class="scale" id="scale" aria-hidden="true"></div><div class="columns" id="days"></div></div>
+    </div>
+    <div class="pair">
+      <div class="paper"><h4>Mức độ nhớ</h4><ul class="memory" id="memory"></ul></div>
+      <div class="paper"><h4>Hay quên nhất</h4><ul class="hardest" id="hardest"></ul><p class="muted" id="noHard">Chưa có từ nào bạn quên khi ôn.</p></div>
+    </div>
+  </section>
+
+  <section id="own" hidden>
+    <button class="text" id="ownBack">Về phòng mèo</button>
+    <h1 class="small" id="ownTitle"></h1>
+    <div id="ownHelp">
+      <p class="lead">Ghi từ vào Excel, Numbers hoặc Google Sheets theo các cột dưới đây, rồi lưu thành file CSV. Chỉ cần có từ và nghĩa, các cột khác có thể để trống.</p>
+      <div class="paper"><table><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th><th>Phiên âm</th><th>Cụm từ</th></tr></thead>
+        <tbody><tr><td lang="en">tidy</td><td>gọn gàng</td><td lang="en">Her desk is always tidy.</td><td>/ˈtaɪ.di/</td><td lang="en">keep something tidy</td></tr>
+        <tr><td lang="en">break the ice</td><td>phá vỡ sự ngượng ngùng</td><td></td><td></td><td></td></tr></tbody></table></div>
+    </div>
+    <p class="lead" id="ownNote">Mèo dạy bộ này như một chủ đề. Muốn học riêng bộ này, bỏ chọn các chủ đề khác trong Cài đặt.</p>
+    <ul class="list" id="ownList" tabindex="0" aria-label="Các từ của bạn"></ul>
+    <div id="ownPreview" hidden>
+      <div class="paper"><table><thead><tr><th>Từ</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody id="ownRows"></tbody></table></div>
+      <p class="lead" id="ownNotes"></p>
+    </div>
+    <input type="file" id="ownFile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+    <div class="buttons"><button class="primary" id="ownPick"></button><button class="primary" id="ownSave" hidden></button><button id="ownCancel" hidden>Bỏ qua file này</button>
+      <button id="ownReview">Ôn bộ này</button><button class="text" id="ownClear"></button></div>
   </section>
   <p id="status" role="alert"></p>
 </main>
 <script src="cat.js"></script>
 <script src="room.js"></script>
 <script src="home.js"></script>
+<script src="quiz.js"></script>
+<script src="stats.js"></script>
+<script src="own.js"></script>
 </body>
 </html>

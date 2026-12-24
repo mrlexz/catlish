@@ -15,7 +15,7 @@
 .card .level { font-size:14px; font-weight:700; padding:1px 8px; border-radius:6px; background:#f3c553; }
 .card .again { background:var(--soft); white-space:nowrap; }
 .card:not(.review) .again, .card.recall .mean, .card.recall .col, .card.recall .grade, .card:not(.recall) .ask { display:none; }
-.card:not(.welcome) .hello, .card.welcome > :not(.hello) { display:none; }
+.card .level:empty, .card .ipa:empty, .card p:empty, .card:not(.welcome) .hello, .card.welcome > :not(.hello) { display:none; }
 .card .hello h1 { margin-bottom:6px; }
 .card .levels { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
 .card .hello button { padding:10px 12px; text-align:left; font-size:14px; }

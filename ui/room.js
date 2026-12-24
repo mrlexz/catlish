@@ -67,6 +67,7 @@
     health: o(`<path d="M36 22C28 13 10 17 11 36C12 51 23 63 31 62C34 61 38 61 41 62C49 63 60 51 61 36C62 17 44 13 36 22Z" fill="#dc4437"/><path d="M36 22C36 14 38 9 42 5" fill="none"/><path d="M42 12C47 3 57 4 61 7C57 16 48 17 42 12Z" fill="#5fae58"/><path d="M20 32C20 27 23 25 26 24" stroke="#fff" fill="none" stroke-width="3.5"/>`),
     feelings: o(`<rect x="7" y="18" width="58" height="44" rx="4" fill="#fff6e6"/><path d="M8 60L29 40M64 60L43 40" fill="none" stroke-width="2.4"/><path d="M8 20L36 46L64 20" fill="#ffe3cf"/><path d="M36 38C24 30 28 20 36 26C44 20 48 30 36 38Z" fill="#e5486a" stroke-width="2.4"/>`),
   };
+  OBJECTS.own = o(`<path d="M14 8H52a5 5 0 0 1 5 5V62H19a5 5 0 0 1 -5 -5Z" fill="#7d6bb5"/><path d="M14 57a5 5 0 0 1 5 -5H57" fill="none"/><path d="M23 9V51" fill="none" stroke-width="2"/><rect x="30" y="18" width="20" height="13" rx="2" fill="#fff6e6" stroke-width="2.4"/><path d="M62 24L68 28L56 48L50 51L50 44Z" fill="#f3c553" stroke-width="2.4"/>`);
   const PAW = `<svg viewBox="0 0 32 30" width="30" height="28"><path d="M16 14C22 14 26 20 25 24C24 28 20 27 16 27C12 27 8 28 7 24C6 20 10 14 16 14Z"/><ellipse cx="5" cy="14" rx="3.4" ry="4.4" transform="rotate(-24 5 14)"/><ellipse cx="12" cy="7" rx="3.6" ry="4.8"/><ellipse cx="20" cy="7" rx="3.6" ry="4.8"/><ellipse cx="27" cy="14" rx="3.4" ry="4.4" transform="rotate(24 27 14)"/></svg>`;
 
   window.Room = { timeOfDay, view, front, OBJECTS, PAW };

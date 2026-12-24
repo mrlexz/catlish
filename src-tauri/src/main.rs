@@ -14,7 +14,7 @@ use std::{
 use chrono::{Local, NaiveDateTime, NaiveTime, TimeDelta};
 use rusqlite::Connection;
 use serde_json::json;
-use study::{Card, Settings, Study, TOPICS};
+use study::{Card, Settings, Study};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::TrayIconBuilder,
@@ -28,7 +28,7 @@ const CLOCK_CHECK: Duration = Duration::from_secs(20);
 struct App {
     study: Mutex<Study>,
     /// The word on screen, until it is answered.
-    current: Mutex<Option<&'static str>>,
+    current: Mutex<Option<String>>,
     visit_started: Mutex<NaiveDateTime>,
     menu: MenuItems,
 }
@@ -81,7 +81,7 @@ fn pick_card(state: &App, asked: bool) -> Option<Card> {
         eprintln!("could not choose a word: {error}");
         None
     });
-    *lock(&state.current) = card.as_ref().map(|c| c.word.word);
+    *lock(&state.current) = card.as_ref().map(|c| c.word.word.clone());
     card
 }
 
@@ -162,9 +162,10 @@ fn open_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, 
 
 #[tauri::command]
 fn get_settings(state: State<App>) -> serde_json::Value {
+    let study = lock(&state.study);
     json!({
-        "settings": lock(&state.study).settings(),
-        "topics": TOPICS.map(|(id, name)| json!({ "id": id, "name": name })),
+        "settings": study.settings(),
+        "topics": study.topics().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>(),
         "login": login::status(),
     })
 }
@@ -197,6 +198,50 @@ fn practise(app: AppHandle, state: State<App>, word: &str, remembered: bool) -> 
 }
 
 #[tauri::command]
+fn get_quiz(state: State<App>) -> Result<serde_json::Value, String> {
+    let quiz = lock(&state.study).quiz(now(), Local::now().timestamp_micros() as u64);
+    quiz.map(|questions| json!(questions)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn get_stats(state: State<App>) -> Result<serde_json::Value, String> {
+    let stats = lock(&state.study).stats(now());
+    stats.map(|stats| json!(stats)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn own_words(state: State<App>) -> serde_json::Value {
+    json!(lock(&state.study).own_words().collect::<Vec<_>>())
+}
+
+/// Look at a CSV file, or add its words when `save` is set.
+#[tauri::command]
+fn import_words(app: AppHandle, state: State<App>, text: &str, save: bool) -> Result<serde_json::Value, String> {
+    let import = lock(&state.study).import(text, save)?;
+    if save {
+        topics_changed(&app);
+    }
+    Ok(json!(import))
+}
+
+/// Remove one of the learner's own words, or all of them.
+#[tauri::command]
+fn remove_words(app: AppHandle, state: State<App>, word: Option<&str>) -> Result<(), String> {
+    let removed = lock(&state.study).remove_own(word);
+    topics_changed(&app);
+    removed.map_err(|error| error.to_string())
+}
+
+/// The learner's own topic comes and goes with its words. An open settings
+/// window must not save the old choice of topics over the new one.
+fn topics_changed(app: &AppHandle) {
+    refresh_menu(app);
+    if let Some(settings) = app.get_webview_window("settings") {
+        let _ = settings.eval("window.load && load()");
+    }
+}
+
+#[tauri::command]
 fn show_settings(app: AppHandle) {
     open_settings(&app);
 }
@@ -223,7 +268,7 @@ fn card_area(app: AppHandle, area: Option<overlay::Area>) {
 fn answered(app: AppHandle, state: State<App>, kind: &str) -> Result<(), String> {
     let word = lock(&state.current).take();
     if let (Some(word), "yes" | "no") = (word, kind) {
-        let saved = lock(&state.study).answer(word, kind == "yes", now());
+        let saved = lock(&state.study).answer(&word, kind == "yes", now());
         saved.map_err(|error| error.to_string())?;
         refresh_menu(&app);
     }
@@ -340,6 +385,11 @@ fn main() {
             get_home,
             show_settings,
             practise,
+            get_quiz,
+            get_stats,
+            own_words,
+            import_words,
+            remove_words,
             call_cat,
             get_settings,
             save_settings,

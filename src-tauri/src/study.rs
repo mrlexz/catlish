@@ -1,6 +1,12 @@
 //! What to teach and when: the word list, spaced repetition and the daily
 //! timetable. No UI and no clock here; callers pass in the current time.
 
+mod own;
+mod quiz;
+mod stats;
+
+use std::collections::{HashMap, HashSet};
+
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, Timelike};
 use rusqlite::{params, Connection, OptionalExtension, Result};
 use serde::{Deserialize, Serialize};
@@ -12,12 +18,16 @@ const GRACE_MINUTES: i64 = 5;
 const INTERVALS: [i64; 5] = [1, 3, 7, 14, 30];
 const RETRY_HOURS: i64 = 2;
 
-pub const TOPICS: [(&str, &str); 5] = [
+/// The topic of the learner's own words. It only exists while there are any.
+const OWN: &str = "own";
+
+const TOPICS: [(&str, &str); 6] = [
     ("work", "Công việc"),
     ("travel", "Du lịch"),
     ("technology", "Công nghệ"),
     ("health", "Sức khỏe"),
     ("feelings", "Cảm xúc và quan hệ"),
+    (OWN, "Từ của bạn"),
 ];
 
 /// B1 to C1 follow the Oxford 3000 and 5000, C2 the Octanove Vocabulary Profile.
@@ -42,7 +52,7 @@ impl Default for Settings {
         Self {
             level: "B1".into(),
             new_per_day: 8,
-            topics: TOPICS.iter().map(|(id, _)| id.to_string()).collect(),
+            topics: TOPICS.iter().filter(|(id, _)| *id != OWN).map(|(id, _)| id.to_string()).collect(),
             start: 9 * 60,
             end: 17 * 60,
             interval: 30,
@@ -93,15 +103,16 @@ impl Settings {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Word {
+    /// Empty for the learner's own words.
     pub level: &'static str,
     #[serde(skip)]
     topic: &'static str,
     #[serde(rename = "w")]
-    pub word: &'static str,
-    ipa: &'static str,
-    mean: &'static str,
-    ex: &'static str,
-    col: &'static str,
+    pub word: String,
+    ipa: String,
+    mean: String,
+    ex: String,
+    col: String,
 }
 
 /// One card for the cat to show.
@@ -146,7 +157,7 @@ struct TopicProgress {
     total: usize,
 }
 
-fn load_words() -> Vec<Word> {
+fn built_in_words() -> Vec<Word> {
     let lists = LEVELS.into_iter().zip([
         include_str!("../data/b1.txt"),
         include_str!("../data/b2.txt"),
@@ -162,9 +173,9 @@ fn load_words() -> Vec<Word> {
                 continue;
             }
             let fields: Vec<&'static str> = line.split('|').collect();
-            let [word, ipa, mean, ex, col] = fields[..] else {
-                panic!("bad line in the {level} word list: {line}");
-            };
+            let [word, ipa, mean, ex, col] = fields[..].try_into().map(|f: [&str; 5]| f.map(String::from)).unwrap_or_else(|_| {
+                panic!("bad line in the {level} word list: {line}")
+            });
             words.push(Word { level, topic, word, ipa, mean, ex, col });
         }
     }
@@ -193,9 +204,17 @@ impl Study {
                  is_new     INTEGER NOT NULL
              );
              CREATE INDEX IF NOT EXISTS answers_at ON answers(at);
+             CREATE TABLE IF NOT EXISTS own_words (
+                 word TEXT PRIMARY KEY COLLATE NOCASE,
+                 mean TEXT NOT NULL,
+                 ex   TEXT NOT NULL,
+                 ipa  TEXT NOT NULL,
+                 col  TEXT NOT NULL
+             );
              CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
         )?;
-        let mut study = Self { db, words: load_words(), settings: Settings::default() };
+        let mut study = Self { db, words: Vec::new(), settings: Settings::default() };
+        study.reload_words()?;
         if let Some(saved) = study.value("settings")?.and_then(|json| serde_json::from_str::<Settings>(&json).ok()) {
             if saved.check().is_ok() {
                 study.settings = saved;
@@ -205,6 +224,26 @@ impl Study {
             study.settings.level = level;
         }
         Ok(study)
+    }
+
+    /// The learner's own words replace built-in ones with the same spelling.
+    fn reload_words(&mut self) -> Result<()> {
+        let mut words = self
+            .db
+            .prepare("SELECT word, ipa, mean, ex, col FROM own_words ORDER BY rowid")?
+            .query_map([], |r| {
+                Ok(Word { level: "", topic: OWN, word: r.get(0)?, ipa: r.get(1)?, mean: r.get(2)?, ex: r.get(3)?, col: r.get(4)? })
+            })?
+            .collect::<Result<Vec<_>>>()?;
+        let own: HashSet<String> = words.iter().map(|w| w.word.to_lowercase()).collect();
+        words.extend(built_in_words().into_iter().filter(|w| !own.contains(&w.word.to_lowercase())));
+        self.words = words;
+        Ok(())
+    }
+
+    /// (id, name) of the topics there are words for.
+    pub fn topics(&self) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+        TOPICS.into_iter().filter(|(id, _)| *id != OWN || self.own_words().next().is_some())
     }
 
     fn value(&self, key: &str) -> Result<Option<String>> {
@@ -222,10 +261,15 @@ impl Study {
 
     pub fn save_settings(&mut self, settings: Settings) -> std::result::Result<(), String> {
         settings.check()?;
-        let json = serde_json::to_string(&settings).map_err(|e| e.to_string())?;
-        self.set_value("settings", &json).map_err(|e| format!("Không lưu được cài đặt: {e}"))?;
-        self.settings = settings;
-        Ok(())
+        let before = std::mem::replace(&mut self.settings, settings);
+        self.store_settings().map_err(|e| {
+            self.settings = before;
+            format!("Không lưu được cài đặt: {e}")
+        })
+    }
+
+    fn store_settings(&self) -> Result<()> {
+        self.set_value("settings", &serde_json::json!(self.settings).to_string())
     }
 
     /// True until the learner has picked a level or answered a card.
@@ -304,8 +348,8 @@ impl Study {
         let topic = self.settings.topic_of(date).0;
         let mut seen = self.db.prepare("SELECT 1 FROM progress WHERE word = ?1")?;
         let mut other_topic = None;
-        for word in self.words.iter().filter(|w| w.level == level && topics.iter().any(|t| t == w.topic)) {
-            if other_topic.is_some() && word.topic != topic || seen.exists([word.word])? {
+        for word in self.words.iter().filter(|w| (w.level == level || w.topic == OWN) && topics.iter().any(|t| t == w.topic)) {
+            if other_topic.is_some() && word.topic != topic || seen.exists([&word.word])? {
                 continue;
             }
             if word.topic == topic {
@@ -337,11 +381,11 @@ impl Study {
             .collect::<Result<_>>()?;
         let mut seen = self.db.prepare("SELECT 1 FROM progress WHERE word = ?1")?;
         let mut topics = Vec::new();
-        for (id, name) in TOPICS {
+        for (id, name) in self.topics() {
             let (mut met, mut total) = (0, 0);
-            for word in self.words.iter().filter(|w| w.topic == id && w.level == self.settings.level) {
+            for word in self.words.iter().filter(|w| w.topic == id && (w.level == self.settings.level || id == OWN)) {
                 total += 1;
-                met += usize::from(seen.exists([word.word])?);
+                met += usize::from(seen.exists([&word.word])?);
             }
             topics.push(TopicProgress { id, name, met, total });
         }
@@ -394,6 +438,10 @@ impl Study {
     }
 
     pub fn answer(&mut self, word: &str, remembered: bool, now: NaiveDateTime) -> Result<()> {
+        // The learner may have deleted it while it was on screen
+        if !self.words.iter().any(|w| w.word == word) {
+            return Ok(());
+        }
         let tx = self.db.transaction()?;
         let before: Option<i64> =
             tx.query_row("SELECT box FROM progress WHERE word = ?1", [word], |r| r.get(0)).optional()?;
@@ -426,12 +474,11 @@ fn stamp(time: NaiveDateTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::{HashMap, HashSet};
 
-    fn study() -> Study {
+    pub fn study() -> Study {
         Study::new(Connection::open_in_memory().unwrap()).unwrap()
     }
-    fn at(day: u32, hour: u32, minute: u32) -> NaiveDateTime {
+    pub fn at(day: u32, hour: u32, minute: u32) -> NaiveDateTime {
         NaiveDate::from_ymd_opt(2027, 1, day).unwrap().and_hms_opt(hour, minute, 0).unwrap()
     }
     /// Every minute of a day, returning the visit times.
@@ -441,7 +488,7 @@ mod tests {
 
     #[test]
     fn word_list_is_complete() {
-        let words = load_words();
+        let words = built_in_words();
         let mut per_group = HashMap::new();
         for w in &words {
             *per_group.entry((w.level, w.topic)).or_insert(0) += 1;
@@ -449,7 +496,7 @@ mod tests {
         assert_eq!(per_group.len(), 20);
         assert!(per_group.values().all(|n| *n == 30), "{per_group:?}");
         assert!(per_group.keys().all(|(_, t)| TOPICS.iter().any(|(id, _)| id == t)));
-        assert_eq!(words.iter().map(|w| w.word).collect::<HashSet<_>>().len(), 600);
+        assert_eq!(words.iter().map(|w| &w.word).collect::<HashSet<_>>().len(), 600);
     }
 
     #[test]
@@ -502,7 +549,7 @@ mod tests {
         for _ in 0..8 {
             let c = s.next_card(now, false).unwrap().unwrap();
             assert!(!c.review && c.word.level == "B2" && c.word.topic == s.settings().topic_of(now.date()).0);
-            s.answer(c.word.word, true, now).unwrap();
+            s.answer(&c.word.word, true, now).unwrap();
         }
         assert!(s.next_card(now, false).unwrap().is_none());
         assert!(s.next_card(now, true).unwrap().is_some());
@@ -551,7 +598,7 @@ mod tests {
             s.save_settings(Settings { level: level.into(), ..Settings::default() }).unwrap();
             let card = s.next_card(at(5, 10, 0), true).unwrap().unwrap();
             assert!(!card.review && card.word.level == level);
-            s.answer(card.word.word, true, at(5, 10, 0)).unwrap();
+            s.answer(&card.word.word, true, at(5, 10, 0)).unwrap();
             let o = s.overview(at(5, 11, 0)).unwrap();
             assert_eq!((o.new_today, o.topics.iter().map(|t| t.total).sum::<usize>()), (1, 150));
         }
@@ -564,7 +611,7 @@ mod tests {
         for _ in 0..30 {
             let c = s.next_card(at(5, 10, 0), true).unwrap().unwrap();
             assert!(!c.review && c.word.topic == "travel");
-            s.answer(c.word.word, true, at(5, 10, 0)).unwrap();
+            s.answer(&c.word.word, true, at(5, 10, 0)).unwrap();
         }
         assert!(s.next_card(at(5, 10, 0), true).unwrap().unwrap().review);
     }
@@ -655,7 +702,7 @@ mod tests {
                 for t in visits(&s, date) {
                     if let Some(c) = s.next_card(t, false).unwrap() {
                         dice = dice.wrapping_mul(1103515245).wrapping_add(12345);
-                        s.answer(c.word.word, (dice >> 16) % 100 < recall, t).unwrap();
+                        s.answer(&c.word.word, (dice >> 16) % 100 < recall, t).unwrap();
                     }
                 }
                 let seen: i64 = s.db.query_row("SELECT COUNT(*) FROM progress", [], |r| r.get(0)).unwrap();
