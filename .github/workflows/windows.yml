@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: windows-test-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
   build:
     runs-on: windows-latest
     timeout-minutes: 40
@@ -17,7 +30,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: windows-build-${{ hashFiles('src-tauri/Cargo.lock') }}
+      # The cache may hold an older installer
+      - run: Remove-Item -Recurse -Force -ErrorAction Ignore src-tauri/target/release/bundle; exit 0
       - run: npx -y @tauri-apps/cli@2 build
       - uses: actions/upload-artifact@v4
         with:

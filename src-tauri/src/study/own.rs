@@ -264,6 +264,7 @@ mod tests {
         let s = open();
         assert_eq!(s.own_words().count(), 1);
         assert!(s.settings().topics.iter().any(|t| t == OWN));
+        drop(s); // Windows does not delete an open file
         std::fs::remove_file(&file).unwrap();
     }
 }

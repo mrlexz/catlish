@@ -664,6 +664,7 @@ mod tests {
         let s = open();
         assert_eq!(*s.settings(), good);
         assert!(!s.needs_welcome().unwrap());
+        drop(s); // Windows does not delete an open file
         std::fs::remove_file(&file).unwrap();
     }
 
