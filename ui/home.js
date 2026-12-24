@@ -52,13 +52,16 @@ function idle() { if (!cat) return; if (!away && document.hasFocus()) cat.loop("
 async function react(name) { if (cat && !away && (await cat.play(name))) idle(); }
 // Called by the app when the cat goes out to the desktop and when it returns
 window.catAway = async (value) => {
+  setAway(value);
+  if (!value) await refresh(); // even if this page missed that it was out
+};
+function setAway(value) {
   if (value === away) return;
   away = value;
   $("cat").hidden = away; $("away").hidden = !away;
   if (away) $("says").hidden = true;
   if (away) cat.stop(); else react("wave");
-  if (!away) await refresh();
-};
+}
 
 /* Home */
 function button(parent, html, onclick) {
@@ -72,7 +75,7 @@ async function refresh() {
   cast(data.host);
   account = data.account;
   info = data.overview; words = data.words;
-  window.catAway(data.catAway);
+  setAway(data.catAway);
   if (screen() && !["home", "welcome"].includes(screen())) return;
   if (info.needs_welcome) return go("welcome");
   const h = window.CATLISH_HOUR ?? new Date().getHours();

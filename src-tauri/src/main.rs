@@ -44,6 +44,8 @@ struct App {
     /// The word on screen, until it is answered.
     current: Mutex<Option<String>>,
     visit_started: Mutex<NaiveDateTime>,
+    /// From the call until the goodbye, also while the overlay is still being made.
+    out: Mutex<bool>,
     menu: MenuItems,
 }
 
@@ -66,7 +68,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Bring the cat in with a card. `asked` means the user called it.
 fn visit(app: &AppHandle, asked: bool) {
     let state: State<App> = app.state();
-    if overlay::is_open(app) {
+    if overlay::is_open(app) || is_out(app) {
         // A visit takes about a minute; one this old is stuck and would block all later ones
         if now() - *lock(&state.visit_started) > TimeDelta::minutes(5) {
             overlay::close(app);
@@ -79,8 +81,8 @@ fn visit(app: &AppHandle, asked: bool) {
     if let Some(mut card) = card {
         card["host"] = host(lock(&state.study).settings());
         *lock(&state.visit_started) = now();
-        overlay::open(app, card.to_string());
         tell_home(app, true);
+        overlay::open(app, card.to_string());
     }
 }
 
@@ -90,7 +92,16 @@ fn host(settings: &Settings) -> serde_json::Value {
 }
 
 /// There is only one cat: while it is out on the desktop, its room is empty.
+fn is_out(app: &AppHandle) -> bool {
+    let state: State<App> = app.state();
+    // Without an overlay after this long, it could not be made
+    let opening = now() - *lock(&state.visit_started) < TimeDelta::seconds(10);
+    let out = *lock(&state.out);
+    out && (opening || overlay::is_open(app))
+}
+
 fn tell_home(app: &AppHandle, away: bool) {
+    *lock(&app.state::<App>().out) = away;
     if let Some(home) = app.get_webview_window("home") {
         let _ = home.eval(format!("window.catAway && catAway({away})"));
     }
@@ -235,7 +246,7 @@ fn get_home(app: AppHandle, state: State<App>) -> Result<serde_json::Value, Stri
     let study = lock(&state.study);
     let overview = study.overview(now()).map_err(|error| error.to_string())?;
     let words = study.flashcards(now()).map_err(|error| error.to_string())?;
-    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": overlay::is_open(&app), "account": account }))
+    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": is_out(&app), "account": account }))
 }
 
 /* The shared database. These commands wait for the network, so they run off the main thread. */
@@ -529,6 +540,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         cloud: Cloud::new(),
         current: Mutex::new(None),
         visit_started: Mutex::new(now()),
+        out: Mutex::new(false),
         menu: MenuItems { topic, today, resume, call, levels: vec![b1, b2, c1, c2] },
     });
     refresh_menu(app.handle());
