@@ -26,9 +26,10 @@
         <button data-l="C2"><strong>C2</strong><span lang="en">meticulous, wistful</span></button>
       </div>
       <p class="col">Bạn đổi lại được trong Cài đặt.</p></div>
-    <div class="word"><h1 data-f="w" lang="en"></h1><span class="level" data-f="level"></span><span class="level again">Ôn lại</span>
+    <div class="word"><h1 data-f="w" lang="en"></h1>
       <button class="say" aria-label="Nghe phát âm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button></div>
-    <div class="ipa" data-f="ipa"></div><p class="mean" data-f="mean"></p>
+    <div class="about"><span class="ipa" data-f="ipa"></span><span class="level" data-f="level"></span><span class="level again">Ôn lại</span></div>
+    <p class="mean" data-f="mean"></p>
     <p data-f="ex" lang="en"></p><p class="col" data-f="col" lang="en"></p>
     <div class="answers ask"><button class="yes" data-reveal>Xem nghĩa</button><button data-a="later">Để sau</button></div>
     <div class="answers grade"><button class="yes" data-a="yes">Đã nhớ</button><button data-a="no">Chưa nhớ</button><button data-a="later">Để sau</button></div>`;
@@ -66,13 +67,23 @@
       this.word = word;
       this.say(word.welcome ? "welcome" : word.review ? "review" : "hello");
       this.card.querySelectorAll("[data-f]").forEach((n) => (n.textContent = word[n.dataset.f] || ""));
-      this.card.querySelector("h1[data-f]").classList.toggle("long", (word.w || "").length > 13);
       this.card.classList.toggle("welcome", !!word.welcome);
       this.card.classList.toggle("review", !!word.review);
       this.card.classList.toggle("recall", !!word.review);
       this.card.hidden = false;
+      this.fitWord();
       // Measure after the pop-in, when the card has its final size
       setTimeout(() => this.reportCard(), POP_MS);
+    }
+    /** Make the word as large as it can be without breaking inside it or needing a third line. */
+    fitWord() {
+      const h1 = this.card.querySelector("h1[data-f]");
+      h1.style.overflowWrap = "normal";
+      for (let size = 32; size >= 18; size--) {
+        h1.style.fontSize = size + "px";
+        if (h1.scrollWidth <= h1.clientWidth && h1.scrollHeight <= h1.clientHeight + 1) break;
+      }
+      h1.style.overflowWrap = "";
     }
     reportCard() { if (!this.card.hidden) this.onCard(this.card.getBoundingClientRect()); }
     reveal() {

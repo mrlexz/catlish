@@ -18,7 +18,8 @@
 .lesson.boss .card { bottom:calc(var(--floor-gap,0px) + 62px); }
 .card .word { display:flex; align-items:center; gap:10px; }
 .card h1 { margin:0; font-size:32px; line-height:1.15; font-weight:var(--heavy,800); }
-.card h1.long { font-size:25px; }
+.card .word h1 { flex:1; min-width:0; }
+.card .about { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-bottom:6px; }
 .card h1, .card .mean, .card p[data-f] { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
 .card p[data-f=ex] { -webkit-line-clamp:3; }
 .card .level { font-size:14px; font-weight:700; padding:1px 8px; border-radius:6px; background:#f3c553; }
@@ -42,7 +43,7 @@
 .card .answers .yes { background:var(--ink); color:#fff; }
 .card .answers .yes:hover { background:#58434e; }
 @media (max-width:820px) {
-  .lesson .card { left:50%; bottom:auto; top:24px; width:min(350px,calc(100% - 32px)); translate:-50% 0; transform-origin:50% 100%; }
+  .lesson .card, .lesson.boss .card { left:50%; bottom:auto; top:24px; width:min(350px,calc(100% - 32px)); translate:-50% 0; transform-origin:50% 100%; }
   .lesson .card::before { left:calc(50% - 10px); bottom:-13px; border-width:0 3px 3px 0; }
 }
 @media (prefers-reduced-motion:reduce) { .lesson .card { animation:none; } }
