@@ -63,3 +63,53 @@ jobs:
         with:
           name: screenshots
           path: shots/
+
+  # The same app under an old version number, which looks for updates on its own computer
+  old:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: windows-old-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: Remove-Item -Recurse -Force -ErrorAction Ignore src-tauri/target/release/bundle; exit 0
+      # A key for this run only; the real one never leaves the computer that makes releases
+      - run: mkdir old
+      - run: npx -y @tauri-apps/cli@2 signer generate --ci -w old/test.key
+      - name: Describe the old version
+        shell: bash
+        run: |
+          echo "{\"version\":\"0.0.1\",\"plugins\":{\"updater\":{\"pubkey\":\"$(cat old/test.key.pub)\",\"endpoints\":[\"http://127.0.0.1:4192/latest.json\"],\"dangerousInsecureTransportProtocol\":true}}}" > old/old.json
+      - run: npx -y @tauri-apps/cli@2 build --config old/old.json
+      - run: Copy-Item src-tauri/target/release/bundle/nsis/*.exe old/
+      - uses: actions/upload-artifact@v4
+        with: { name: old, path: old/, if-no-files-found: error }
+
+  update:
+    needs: [build, old]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: Catlish-windows, path: installer }
+      - uses: actions/download-artifact@v4
+        with: { name: old, path: old }
+      - shell: bash
+        run: node release/pack.mjs "$(ls installer | sed 's/^Catlish_//; s/_x64-setup.exe$//')" installer http://127.0.0.1:4192 old/test.key
+      - name: Update an installed app
+        run: node .github/smoke/update.mjs
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-screenshots
+          path: shots/

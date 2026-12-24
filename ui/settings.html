@@ -66,9 +66,15 @@
     <p class="note" id="loginNote" hidden></p>
     <p class="note" id="voiceNote" hidden>Máy chưa có giọng đọc tiếng Anh. Thêm trong Settings của Windows: Time &amp; language, Speech, Add voices, chọn English (United States).</p>
   </fieldset>
+  <fieldset>
+    <legend>Phiên bản</legend>
+    <div class="row"><span id="version"></span><button type="button" id="updateGo">Kiểm tra bản mới</button></div>
+    <p class="note" id="updateText" role="status">Mỗi ngày một lần, app hỏi GitHub xem có bản mới không.</p>
+  </fieldset>
 </form>
 <p class="status" id="status" role="status"></p>
 <script src="account.js"></script>
+<script src="update.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

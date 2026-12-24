@@ -67,6 +67,10 @@ button:not(.text):not(.gear):not(:disabled):active { translate:0 2px; }
 .shelf u { font-weight:700; text-underline-offset:3px; }
 .shelf small { font-size:12px; font-weight:500; }
 
+.update { position:fixed; right:34px; bottom:0; z-index:1; height:37px; display:flex; align-items:center; gap:12px; font-size:14px; font-weight:700; }
+.update button { padding:4px 14px; border-radius:8px; }
+.update button:disabled { display:none; }
+
 .top { display:flex; align-items:center; gap:16px; font-weight:700; }
 .bar { flex:1; height:10px; border-radius:5px; background:var(--quiet); overflow:hidden; }
 .bar i { display:block; height:100%; width:0; border-radius:5px; background:var(--teal); transition:width .3s; }

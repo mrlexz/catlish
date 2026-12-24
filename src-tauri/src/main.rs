@@ -12,6 +12,7 @@ mod login;
 mod overlay;
 mod cloud;
 mod study;
+mod update;
 
 use std::{
     sync::{Mutex, MutexGuard},
@@ -35,6 +36,8 @@ use tauri::{ActivationPolicy, TitleBarStyle};
 /// thread::sleep may stop while the computer sleeps, so look at the clock often
 /// instead of sleeping until the next visit.
 const CLOCK_CHECK: Duration = Duration::from_secs(20);
+/// Setting that holds the version being installed, to greet the user after it.
+const UPDATED_TO: &str = "updated_to";
 const SYNC_EVERY: Duration = Duration::from_secs(5 * 60);
 
 struct App {
@@ -46,6 +49,8 @@ struct App {
     visit_started: Mutex<NaiveDateTime>,
     /// From the call until the goodbye, also while the overlay is still being made.
     out: Mutex<bool>,
+    /// The version that was just installed from inside the app.
+    updated_to: Mutex<Option<String>>,
     menu: MenuItems,
 }
 
@@ -53,6 +58,7 @@ struct MenuItems {
     topic: MenuItem<Wry>,
     today: MenuItem<Wry>,
     resume: MenuItem<Wry>,
+    version: MenuItem<Wry>,
     call: MenuItem<Wry>,
     levels: Vec<CheckMenuItem<Wry>>,
 }
@@ -136,6 +142,12 @@ fn refresh_menu(app: &AppHandle) {
     } else if let Ok((new, reviews)) = counts {
         let _ = menu.today.set_text(format!("Hôm nay: {new} từ mới, {reviews} lượt ôn"));
     }
+    let newer = app.state::<update::Found>().version();
+    let _ = menu.version.set_enabled(newer.is_some());
+    let _ = menu.version.set_text(match newer {
+        Some(version) => format!("Có bản {version}, mở để cập nhật"),
+        None => format!("Catlish {}", app.package_info().version),
+    });
     for item in &menu.levels {
         let _ = item.set_checked(item.id().as_ref() == settings.level);
     }
@@ -214,7 +226,7 @@ fn show_window(app: &AppHandle, name: &str, title: &str, (width, height): (f64, 
 }
 
 #[tauri::command]
-fn get_settings(state: State<App>) -> serde_json::Value {
+fn get_settings(app: AppHandle, state: State<App>) -> serde_json::Value {
     let account = account(&state);
     let study = lock(&state.study);
     json!({
@@ -222,6 +234,8 @@ fn get_settings(state: State<App>) -> serde_json::Value {
         "topics": study.topics().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>(),
         "login": login::status(),
         "account": account,
+        "version": app.package_info().version.to_string(),
+        "newVersion": app.state::<update::Found>().version(),
     })
 }
 
@@ -246,7 +260,28 @@ fn get_home(app: AppHandle, state: State<App>) -> Result<serde_json::Value, Stri
     let study = lock(&state.study);
     let overview = study.overview(now()).map_err(|error| error.to_string())?;
     let words = study.flashcards(now()).map_err(|error| error.to_string())?;
-    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": is_out(&app), "account": account }))
+    Ok(json!({ "overview": overview, "words": words, "host": host(study.settings()), "catAway": is_out(&app), "account": account,
+        "newVersion": app.state::<update::Found>().version(), "updatedTo": *lock(&state.updated_to) }))
+}
+
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+    let version = update::check(&app).await?;
+    refresh_menu(&app);
+    Ok(version)
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let note = |version: &str| {
+        if let Err(error) = lock(&app.state::<App>().study).set_value(UPDATED_TO, version) {
+            eprintln!("could not note the update: {error}");
+        }
+    };
+    note(&app.state::<update::Found>().version().unwrap_or_default());
+    let progress = |percent| ["home", "settings"].iter().for_each(|page| eval(&app, page, &format!("window.updating && updating({percent})")));
+    update::install(&app, progress).await.inspect_err(|_| note(""))?;
+    app.restart()
 }
 
 /* The shared database. These commands wait for the network, so they run off the main thread. */
@@ -493,6 +528,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let c2 = CheckMenuItem::with_id(app, "C2", "Từ mới cấp C2", true, false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Thoát Catlish", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Cài đặt…", true, if cfg!(target_os = "macos") { Some("Cmd+,") } else { None })?;
+    let version = MenuItem::with_id(app, "version", "", false, None::<&str>)?;
     let resume = MenuItem::with_id(app, "resume", "Tiếp tục ngay", false, None::<&str>)?;
     let line = || PredefinedMenuItem::separator(app);
     let pause_menu = Submenu::with_items(
@@ -508,7 +544,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let menu = Menu::with_items(
         app,
-        &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &b1, &b2, &c1, &c2, &line()?, &settings, &quit],
+        &[&topic, &today, &line()?, &home, &call, &pause_menu, &line()?, &b1, &b2, &c1, &c2, &line()?, &version, &settings, &quit],
     )?;
     // The menu bar tints a plain shape; the taskbar may be light or dark, so it gets the coloured icon
     #[cfg(target_os = "macos")]
@@ -528,25 +564,33 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             "pause-hour" => pause(app, Some(now() + TimeDelta::hours(1))),
             "pause-day" => pause(app, Some((now().date() + TimeDelta::days(1)).and_time(NaiveTime::MIN))),
             "resume" => pause(app, None),
-            "home" => open_home(app),
+            "home" | "version" => open_home(app),
             "settings" => open_settings(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .build(app)?;
 
+    let this = app.package_info().version.to_string();
+    let updated_to = study.value(UPDATED_TO)?.filter(|version| *version == this);
+    study.set_value(UPDATED_TO, "")?;
+    // After an update the user is waiting for the app to come back
+    let expected = updated_to.is_some() || !login::started_by_system();
+
+    app.manage(update::Found::default());
     app.manage(App {
         study: Mutex::new(study),
         cloud: Cloud::new(),
         current: Mutex::new(None),
         visit_started: Mutex::new(now()),
         out: Mutex::new(false),
-        menu: MenuItems { topic, today, resume, call, levels: vec![b1, b2, c1, c2] },
+        updated_to: Mutex::new(updated_to),
+        menu: MenuItems { topic, today, resume, version, call, levels: vec![b1, b2, c1, c2] },
     });
     refresh_menu(app.handle());
 
     // Starting along with the computer should stay quiet
-    if !login::started_by_system() {
+    if expected {
         open_home(app.handle());
     }
     let handle = app.handle().clone();
@@ -557,6 +601,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("could not sync: {error}");
         }
         thread::sleep(SYNC_EVERY);
+    });
+    update::keep_looking(app.handle().clone(), |app| {
+        refresh_menu(app);
+        eval(app, "home", "window.refresh && refresh()");
     });
     Ok(())
 }
@@ -599,8 +647,11 @@ fn main() {
             remove_company_words,
             get_settings,
             save_settings,
-            set_login
+            set_login,
+            check_update,
+            install_update
         ])
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(setup)
         .build(tauri::generate_context!())
         .expect("failed to start Catlish")

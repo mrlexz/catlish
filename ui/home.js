@@ -115,8 +115,18 @@ async function refresh() {
   if (!info.topics.some((t) => t.id === "own")) {
     button($("shelf"), `${Room.OBJECTS.own}<span class="name">Từ của bạn</span><u>Thêm từ</u>`, () => openOwn("own")).title = "Thêm từ của bạn bằng file CSV";
   }
+  showUpdate(data);
   $("shelf").style.setProperty("--items", $("shelf").children.length);
   go("home");
+}
+
+/** On the floor below the shelf: a new version, or the one that just came. */
+function showUpdate({ newVersion, updatedTo }) {
+  if ($("updateGo").disabled) return; // busy downloading
+  $("update").hidden = !newVersion && !updatedTo;
+  $("updateGo").hidden = !newVersion;
+  $("updateGo").textContent = "Cập nhật";
+  $("updateText").textContent = newVersion ? `Có Catlish bản ${newVersion}` : `Đã cập nhật lên bản ${updatedTo}`;
 }
 
 /** On opening: the boss looks at the last seven days first. */
@@ -221,6 +231,7 @@ document.querySelectorAll("[data-level]").forEach((b) => (b.onclick = async () =
     await refresh();
   } catch (error) { $("status").textContent = String(error); }
 }));
+$("updateGo").onclick = () => installUpdate($("updateGo"), $("updateText"));
 $("settings").onclick = () => invoke("show_settings");
 $("review").onclick = review;
 $("hard").onclick = () => start(() => words.filter((w) => w.hard));

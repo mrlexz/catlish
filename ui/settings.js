@@ -33,8 +33,10 @@ function say(text, bad = false) {
 }
 
 async function load() {
-  const { settings: s, topics, login, account: mine } = await invoke("get_settings");
+  const { settings: s, topics, login, account: mine, version, newVersion } = await invoke("get_settings");
   showAccount(mine);
+  $("version").textContent = `Catlish ${version}`;
+  if (newVersion) offer(newVersion);
   $("topics").replaceChildren(...topics.map(({ id, name }) => {
     const label = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
     box.type = "checkbox"; box.value = id; box.checked = s.topics.includes(id); text.textContent = name;
@@ -65,6 +67,20 @@ $("form").addEventListener("change", async (e) => {
   } catch (error) { say(String(error), true); await load(); return; }
   if (e.target === $("login")) await load(); else describe();
 });
+let offered = false;
+function offer(version) {
+  if ($("updateGo").disabled || offered) return;
+  offered = true;
+  $("updateText").textContent = `Có bản ${version}. Từ bạn đã học vẫn được giữ.`; $("updateGo").textContent = "Cập nhật";
+}
+$("updateGo").onclick = async () => {
+  if (offered) return installUpdate($("updateGo"), $("updateText"));
+  $("updateGo").disabled = true; $("updateText").textContent = "Đang hỏi…";
+  let found = null, answer = "Bạn đang dùng bản mới nhất.";
+  try { found = await invoke("check_update"); } catch (error) { answer = String(error); }
+  $("updateGo").disabled = false; $("updateText").textContent = answer;
+  if (found) offer(found);
+};
 // Windows only brings voices for its own language, and another one would misread the words
 function checkVoices() { $("voiceNote").hidden = !windows || speechSynthesis.getVoices().some((v) => v.lang.startsWith("en")); }
 if (windows) { speechSynthesis.addEventListener("voiceschanged", checkVoices); setTimeout(checkVoices, 1500); }
