@@ -6,10 +6,12 @@ import { join, resolve } from "node:path";
 import { check, click, find, install, open, run, shot, win } from "./person.mjs";
 
 const asked = [];
-createServer((request, response) => {
+const server = createServer((request, response) => {
   asked.push(request.url);
   createReadStream(join("installer", request.url)).on("error", () => response.writeHead(404).end()).pipe(response);
-}).listen(4192, "127.0.0.1");
+});
+// Really listening before the app starts: it asks once, right away
+await new Promise((ready) => server.listen(4192, "127.0.0.1", ready));
 
 await run(async () => {
   const version = readdirSync("installer").find((f) => f.endsWith(".exe")).split("_")[1];

@@ -37,7 +37,8 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, String> {
     Ok(found.version())
 }
 
-/// Look once a day; `changed` runs when that turned up another version than before.
+/// Look once a day, or again soon when there was no answer (no Wi-Fi yet after
+/// starting the computer); `changed` runs when that turned up another version than before.
 pub fn keep_looking(app: AppHandle, changed: impl Fn(&AppHandle) + Send + 'static) {
     thread::spawn(move || {
         let mut next = now();
@@ -45,7 +46,7 @@ pub fn keep_looking(app: AppHandle, changed: impl Fn(&AppHandle) + Send + 'stati
             if now() >= next {
                 let before = app.state::<Found>().version();
                 let checked = async_runtime::block_on(check(&app));
-                next = now() + if checked.is_ok() { TimeDelta::days(1) } else { TimeDelta::hours(1) };
+                next = now() + if checked.is_ok() { TimeDelta::days(1) } else { TimeDelta::minutes(15) };
                 if checked.is_ok_and(|version| version != before) {
                     changed(&app);
                 }
