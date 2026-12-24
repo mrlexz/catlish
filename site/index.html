@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catlish: sếp ghé, dạy một từ tiếng Anh</title>
+<meta name="description" content="Vài lần mỗi ngày, Anh Hồ đi vào màn hình, dạy một từ tiếng Anh rồi đi tiếp. Miễn phí cho Mac và Windows.">
+<meta property="og:title" content="Catlish: sếp ghé, dạy một từ tiếng Anh">
+<meta property="og:description" content="Vài lần mỗi ngày, Anh Hồ đi vào màn hình, dạy một từ tiếng Anh rồi đi tiếp. Miễn phí cho Mac và Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mrlexz.github.io/catlish/">
+<meta property="og:image" content="https://mrlexz.github.io/catlish/docs/home.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="ui/lesson.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="hero" id="hero" data-host="boss">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="copy">
+    <p class="brand"><img src="icon.svg" alt="" width="44" height="44">Catlish</p>
+    <h1>Đang làm việc thì sếp ghé, hỏi một từ tiếng Anh</h1>
+    <p class="lead">Vài lần mỗi ngày, Anh Hồ đi vào màn hình, đưa ra một từ, chờ bạn trả lời rồi đi tiếp. Từ nào sắp quên, anh sẽ hỏi lại.</p>
+    <div class="get">
+      <a class="button main" data-get="mac" href="https://github.com/mrlexz/catlish/releases/latest">Tải cho Mac</a>
+      <a class="button" data-get="windows" href="https://github.com/mrlexz/catlish/releases/latest">Tải cho Windows</a>
+    </div>
+    <p class="under">Miễn phí, không cần đăng nhập. <button class="link" id="again" type="button">Gọi Anh Hồ vào lại</button></p>
+  </div>
+  <div id="stage"></div>
+</header>
+
+<main>
+<section class="hosts" aria-labelledby="hosts">
+  <h2 id="hosts">Chọn người dạy hợp với bạn</h2>
+  <p class="intro">Anh Hồ có ba mức khó tính. Không hợp sếp thì có mèo. Bấm vào ai, người đó sẽ ghé.</p>
+  <div class="lineup">
+    <button type="button" data-host="boss" data-mood="0" data-act="thumb"><span class="puppet"></span><strong>Hiền</strong><q>Giỏi quá! Biết ngay là em làm được.</q></button>
+    <button type="button" data-host="boss" data-mood="1" data-act="coffee"><span class="puppet"></span><strong>Bình thường</strong><q>Chưa nhớ thì học lại, có gì đâu.</q></button>
+    <button type="button" data-host="boss" data-mood="2" data-act="stern"><span class="puppet"></span><strong>Nghiêm</strong><q>“Để sau”. Câu này tôi nghe nhiều rồi.</q></button>
+    <button type="button" data-host="cat" data-act="wave"><span class="puppet"></span><strong>Mèo</strong><span class="quiet">Không nói gì, chỉ vẫy tay.</span></button>
+  </div>
+</section>
+
+<section class="memory" aria-labelledby="memory">
+  <div class="wrap">
+    <h2 id="memory">Càng nhớ lâu, càng ít bị hỏi</h2>
+    <p class="intro">Mỗi lần bạn bấm “Đã nhớ”, lần hỏi sau lùi xa hơn. Bấm “Chưa nhớ” thì hai tiếng nữa gặp lại.</p>
+    <ol class="trail" id="trail"><li>Học từ mới</li><li>Sau 1 ngày</li><li>Sau 3 ngày</li><li>Sau 7 ngày</li><li>Sau 14 ngày</li><li>Sau 30 ngày</li></ol>
+  </div>
+</section>
+
+<section class="wrap inside" aria-labelledby="inside">
+  <h2 id="inside">Rảnh thì vào phòng học thêm</h2>
+  <figure>
+    <img src="docs/home.png" width="1760" height="1160" loading="lazy" alt="Phòng Anh Hồ trong app: nút ôn từ, làm quiz, học từ mới, những ngày đã học và kệ chủ đề">
+    <figcaption>
+      <h3>600 từ, từ B1 đến C2</h3>
+      <p>Chia theo công việc, du lịch, công nghệ, sức khỏe, cảm xúc và quan hệ. Từ nào cũng có phiên âm, phát âm, ví dụ và cụm từ hay dùng.</p>
+      <h3>Flashcard và quiz</h3>
+      <p>Ôn lúc nào cũng được. Quiz có bốn dạng: chọn nghĩa, chọn từ, nghe và gõ từ.</p>
+      <h3>Từ của riêng bạn</h3>
+      <p>Có danh sách trong Excel hay Google Sheets thì lưu thành CSV rồi nhập vào.</p>
+    </figcaption>
+  </figure>
+  <figure class="flip">
+    <img src="docs/stats.png" width="1760" height="1160" loading="lazy" alt="Trang thống kê: biểu đồ 30 ngày, mức độ nhớ và những từ hay quên">
+    <figcaption>
+      <h3>Biết mình hay quên từ nào</h3>
+      <p>Chuỗi ngày học, biểu đồ 30 ngày, mức độ nhớ và danh sách những từ bạn quên nhiều nhất để ôn riêng.</p>
+    </figcaption>
+  </figure>
+  <figure>
+    <img src="docs/board.png" width="1760" height="1160" loading="lazy" alt="Bảng xếp hạng tuần với dữ liệu mẫu">
+    <figcaption>
+      <h3>Thi với đồng nghiệp</h3>
+      <p>Người trong công ty đăng nhập bằng mã gửi qua email để học tiếp trên máy khác, dùng chung bộ từ và xem bảng xếp hạng tuần. Ai muốn mới có tên trong bảng.</p>
+      <p>Cần được người quản lý thêm email trước. Công ty khác có thể <a href="https://github.com/mrlexz/catlish/blob/main/supabase/README.md">tự dựng máy chủ riêng</a>.</p>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="install" id="install" aria-labelledby="installing">
+  <div class="wrap">
+    <h2 id="installing">Cài đặt</h2>
+    <p class="intro">App chưa đăng ký với Apple và Microsoft nên máy sẽ cảnh báo ở lần mở đầu. Mã nguồn công khai, ai cũng <a href="https://github.com/mrlexz/catlish">xem được</a>.</p>
+    <div class="systems">
+      <div>
+        <h3>Mac</h3>
+        <p>Chip Apple (M1 trở lên), macOS 13 trở lên</p>
+        <ol>
+          <li>Mở file vừa tải, kéo Catlish vào Applications.</li>
+          <li>Mở Catlish. macOS sẽ chặn lần đầu.</li>
+          <li>Vào Cài đặt hệ thống, mục Quyền riêng tư và bảo mật, kéo xuống và bấm “Vẫn mở”.</li>
+        </ol>
+        <a class="button main" data-get="mac" href="https://github.com/mrlexz/catlish/releases/latest">Tải cho Mac</a>
+      </div>
+      <div>
+        <h3>Windows</h3>
+        <p>Windows 10 hoặc 11, bản 64-bit</p>
+        <ol>
+          <li>Chạy file vừa tải.</li>
+          <li>Nếu Windows cảnh báo, bấm “More info” rồi “Run anyway”.</li>
+          <li>Không nghe được phát âm thì thêm giọng tiếng Anh trong Settings, mục Time &amp; language, Speech.</li>
+        </ol>
+        <a class="button main" data-get="windows" href="https://github.com/mrlexz/catlish/releases/latest">Tải cho Windows</a>
+      </div>
+    </div>
+    <p class="privacy"><strong>Dữ liệu của bạn nằm trên máy bạn.</strong> Không đăng nhập thì app không gửi gì đi. Khi đăng nhập, app gửi lên máy chủ chung các từ đã học, câu trả lời đúng hay sai và giờ trả lời.</p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p><a href="https://github.com/mrlexz/catlish">Mã nguồn trên GitHub</a></p>
+  <p>Cấp độ B1–C1 được đối chiếu với Oxford 3000 và Oxford 5000. Cấp C2 dựa trên <a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Octanove Vocabulary Profile</a> (CC BY-SA 4.0). Catlish không liên kết với Oxford University Press hay Octanove Labs.</p>
+</footer>
+
+<script src="ui/os.js"></script>
+<script src="ui/cat.js"></script>
+<script src="ui/boss.js"></script>
+<script src="ui/lesson.js"></script>
+<script src="ui/room.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
