@@ -1,4 +1,4 @@
-// Installs the app, opens it, calls the character in and answers with a real mouse click.
+// Installs the app and uses it like a person: finds things on the screen and clicks them.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -13,80 +13,63 @@ async function until(what, test, ms = 30000) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-const PORT = 9222;
-async function page(name) {
-  const target = await until(name, async () => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.url.includes(name)));
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((r, no) => { socket.onopen = r; socket.onerror = no; });
-  let id = 0;
-  return (expression) => new Promise((done, fail) => {
-    const mine = ++id;
-    socket.addEventListener("message", function hear(e) {
-      const m = JSON.parse(e.data);
-      if (m.id !== mine) return;
-      socket.removeEventListener("message", hear);
-      m.result?.exceptionDetails ? fail(new Error(JSON.stringify(m.result.exceptionDetails))) : done(m.result?.result?.value);
-    });
-    socket.send(JSON.stringify({ id: mine, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
-  });
-}
-const isOpen = async (name) => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).some((t) => t.url.includes(name));
+/** Everything readable in the app's windows, with its place on the screen. */
+const tree = () => { const list = JSON.parse(win("tree") || "[]"); return Array.isArray(list) ? list : [list]; };
+const find = (name, type = "") => until(`"${name}"`, async () => tree().find((e) => e.name.includes(name) && e.type.includes(type) && +e.w > 0), 40000);
+const click = (e) => win("click", Math.round(+e.x + +e.w / 2), Math.round(+e.y + +e.h / 2));
+const runKey = () => { try { return execFileSync("reg", ["query", String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "Catlish"], { encoding: "utf8", stdio: "pipe" }); } catch { return ""; } };
 
 mkdirSync("shots", { recursive: true });
-const folder = "src-tauri/target/release/bundle/nsis";
-execFileSync(resolve(folder, readdirSync(folder).find((f) => f.endsWith(".exe"))), ["/S"]);
-const exe = resolve(process.env.LOCALAPPDATA, "Catlish", "catlish.exe");
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` };
-const open = () => spawn(exe, { env, detached: true, stdio: "ignore" }).unref();
+execFileSync(resolve("installer", readdirSync("installer").find((f) => f.endsWith(".exe"))), ["/S"]);
+const open = () => spawn(resolve(process.env.LOCALAPPDATA, "Catlish", "catlish.exe"), { detached: true, stdio: "ignore" }).unref();
 
 try {
   open();
-  const home = await page("home.html");
-  await nap(3000);
+  const level = await find("client, honest", "Button");
   shot("1-first-open");
-  check("home greets with the boss", (await home("document.body.innerText")).includes("Anh Hồ"));
-  await home(`document.querySelector('[data-level="B1"]').click()`);
-  await nap(2000);
+  check("home greets with the boss", tree().some((e) => e.name.includes("Anh Hồ")));
+  click(level);
+  const LEARN = "Học từ đầu tiên";
+  await find(LEARN, "Button");
+  await nap(1500);
   shot("2-home");
-  await home(`window.__TAURI__.core.invoke("show_settings")`);
-  const settings = await page("settings.html");
-  await nap(2500);
+
+  click(await find("Cài đặt", "Button"));
+  await find("Độ khó tính");
+  await nap(1000);
   shot("3-settings");
-  check("launch at sign-in can be switched on and off", await settings(`(async () => {
-    const { invoke } = window.__TAURI__.core, login = async () => (await invoke("get_settings")).login;
-    await invoke("set_login", { enabled: true }); const on = await login();
-    await invoke("set_login", { enabled: false }); return on === "on" && (await login()) === "off"; })()`));
-  console.log("English voice:", await settings("speechSynthesis.getVoices().map((v) => v.lang).join()"));
+  const LOGIN = "Mở Catlish khi bật máy";
+  win("press", LOGIN); await nap(1000);
+  check("launch at sign-in can be switched on", runKey().includes("--login"), runKey().trim());
+  win("press", LOGIN); await nap(1000);
+  check("and off again", runKey() === "");
 
   open();
   await nap(3000);
   const copies = execFileSync("tasklist", ["/fi", "imagename eq catlish.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).trim().split("\n").length;
   check("opening again does not start a second copy", copies === 1, copies);
 
+  win("press", LEARN);
+  await nap(300);
   spawn("notepad", { detached: true, stdio: "ignore" }).unref();
-  await nap(3000);
-  const before = win("front");
-  await home(`window.__TAURI__.core.invoke("call_cat")`);
-  const overlay = await page("overlay.html");
-  await nap(700);
+  await nap(1500);
   shot("4-walking");
-  const button = await until("the card", () => overlay(`(() => { const b = document.querySelector(".card:not([hidden]) [data-a=yes]"); if (!b) return null;
-    const r = b.getBoundingClientRect(); return r.width && { x: (r.x + r.width / 2) * devicePixelRatio, y: (r.y + r.height / 2) * devicePixelRatio }; })()`), 40000);
-  await nap(800);
+  const yes = await find("Đã nhớ", "Button");
+  const before = win("front");
   shot("5-card");
-  check("the character does not take the keyboard", win("front") === before, `${before} / ${win("front")}`);
-  const corner = await overlay(`window.__TAURI__.window.getCurrentWindow().outerPosition().then((p) => ({ x: p.x, y: p.y })).catch(() => ({ x: screenX * devicePixelRatio, y: screenY * devicePixelRatio }))`);
-  win("click", Math.round(corner.x + button.x), Math.round(corner.y + button.y));
-  await nap(500);
+  check("the character does not take the keyboard", /notepad/i.test(before), before);
+  click(yes);
+  await nap(200);
   shot("6-answered");
-  check("a click on the card does not take the keyboard", win("front") === before, `${before} / ${win("front")}`);
-  await until("the character to leave", async () => !(await isOpen("overlay.html")), 40000);
-  const { overview } = await home(`window.__TAURI__.core.invoke("get_home")`);
-  check("the click was saved as an answer", overview.week.at(-1) > 0, JSON.stringify(overview.week));
+  const after = win("front");
+  check("a click on the card does not take the keyboard", after === before, `${before} / ${after}`);
+  await find("1 từ mới");
+  check("the click was saved as an answer", true);
+  await until("the character to leave", async () => !tree().some((e) => e.name.includes("đang ở ngoài")), 40000);
   shot("7-gone");
 } catch (error) {
   check("the whole run", false, String(error));
-  try { shot("error"); } catch {}
+  try { shot("error"); console.log(JSON.stringify(tree().map((e) => [e.type.replace("ControlType.", ""), e.name]))); } catch (e) { console.log(String(e)); }
 }
 if (failures.length) { console.error("Failed:", failures.join("; ")); process.exit(1); }
 process.exit(0);

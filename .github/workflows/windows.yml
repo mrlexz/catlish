@@ -44,6 +44,15 @@ jobs:
           name: Catlish-windows
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Catlish-windows, path: installer }
       - name: Install and try the app
         run: node .github/smoke/smoke.mjs
         timeout-minutes: 5
